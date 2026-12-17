@@ -48,18 +48,25 @@ TEST_CASE("xr_mock_session_lifecycle: create→destroy, ordered event log") {
     CHECK(events[0].state == ve::platform::xr_session_state::ready);
     CHECK(session->event_log().size() == 1);
 
-    // Scripted ladder step: state readable immediately, event drained once.
-    session->script_state(ve::platform::xr_session_state::focused);
+    // Scripted legal ladder steps: state readable immediately, events
+    // drained once, in emission order.
+    REQUIRE(session->script_state(ve::platform::xr_session_state::synchronized).has_value());
+    REQUIRE(session->script_state(ve::platform::xr_session_state::visible).has_value());
+    REQUIRE(session->script_state(ve::platform::xr_session_state::focused).has_value());
     CHECK(session->state() == ve::platform::xr_session_state::focused);
     events = session->poll_events();
-    REQUIRE(events.size() == 1);
-    CHECK(events[0].state == ve::platform::xr_session_state::focused);
+    REQUIRE(events.size() == 3);
+    CHECK(events[0].state == ve::platform::xr_session_state::synchronized);
+    CHECK(events[1].state == ve::platform::xr_session_state::visible);
+    CHECK(events[2].state == ve::platform::xr_session_state::focused);
 
     // Drained means drained: a second poll is empty, the log keeps the record.
     CHECK(session->poll_events().empty());
-    REQUIRE(session->event_log().size() == 2);
+    REQUIRE(session->event_log().size() == 4);
     CHECK(session->event_log()[0].state == ve::platform::xr_session_state::ready);
-    CHECK(session->event_log()[1].state == ve::platform::xr_session_state::focused);
+    CHECK(session->event_log()[1].state == ve::platform::xr_session_state::synchronized);
+    CHECK(session->event_log()[2].state == ve::platform::xr_session_state::visible);
+    CHECK(session->event_log()[3].state == ve::platform::xr_session_state::focused);
 }
 
 TEST_CASE("xr_mock_session frame clock: ids, scripted times, open-frame discipline") {

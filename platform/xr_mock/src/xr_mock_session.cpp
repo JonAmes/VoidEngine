@@ -4,6 +4,7 @@
 // comes from the script or the scripted frame clock — never wall time
 // (AGENTS #5 determinism).
 #include <ve/xr_mock/xr_mock.h>
+#include <ve/platform/xr_state_machine.h>
 
 #include <array>
 #include <cassert>
@@ -50,13 +51,23 @@ std::vector<ve::platform::xr_event> xr_mock_session::poll_events() {
     return out;
 }
 
-void xr_mock_session::script_state(ve::platform::xr_session_state next) {
+std::expected<void, std::string> xr_mock_session::script_state(ve::platform::xr_session_state next) {
+    // The engine state machine is the law here too: the mock must reject the
+    // same jumps the real session would, or state-machine tests (10.3) prove
+    // nothing about real behaviour. Rejection changes NOTHING: no state move,
+    // no event — a half-applied transition would desync every later pin.
+    if (!ve::platform::xr_transition_legal(current_state_, next)) {
+        return std::unexpected(std::string("illegal transition ") +
+                               ve::platform::xr_state_name(current_state_) + "->" +
+                               ve::platform::xr_state_name(next));
+    }
     current_state_ = next;
     ve::platform::xr_event ev{};
     ev.kind = ve::platform::xr_event_kind::session_state_changed;
     ev.state = next;
     pending_events_.push_back(ev);
     event_log_.push_back(ev);
+    return {};
 }
 
 void xr_mock_session::script_head_move(const ve::core::math::trsd& rig_local) {

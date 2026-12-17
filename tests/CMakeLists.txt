@@ -163,6 +163,7 @@ add_executable(engine_tests
     platform/test_input_adapter.cpp
     platform/test_xr_sdk_link_smoke.cpp
     platform/test_xr_mock_session.cpp
+    platform/test_xr_session_states.cpp
     gfx/test_world_canvas.cpp
     gfx/test_scene_orbit.cpp
     gfx/test_wsi_compile.cpp

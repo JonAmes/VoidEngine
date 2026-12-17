@@ -2,6 +2,7 @@
 #include <ve/platform/xr_session.h>
 
 #include <cstdint>
+#include <expected>
 #include <memory>
 #include <vector>
 
@@ -42,9 +43,10 @@ public:
     xr_mock_session() = default;
     explicit xr_mock_session(const mock_eye_script& script);
 
-    // Scripted lifecycle: enqueues the state change + event, in order, and
-    // takes effect on the next poll_events()/state() read.
-    void script_state(ve::platform::xr_session_state next);
+    // Scripted lifecycle: legal transitions apply immediately (state +
+    // queued event, in order). Illegal ones return an error value and change
+    // nothing — no state move, no event (xr_state_machine.h is the law).
+    std::expected<void, std::string> script_state(ve::platform::xr_session_state next);
     // Scripted head-pose move applied to the views of the NEXT frame
     // (10.4's predicted-pose pins ride on this).
     void script_head_move(const ve::core::math::trsd& rig_local);
