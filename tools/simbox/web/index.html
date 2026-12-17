@@ -109,6 +109,12 @@ const FEED=[{sys:"engine_L",wire:"w_engL"},{sys:"engine_R",wire:"w_engR"},
   {sys:"rcs_wt",wire:"w_rcs"},{sys:"sensor_scan",wire:"w_sensor"},
   {sys:"turret_dorsal",wire:"w_turret"}];
 const WIRES=FEED.map(f=>f.wire).concat(["w_fire_ctrl"]);
+// Repair law of THIS hull: panel_main carries repair.target facets naming
+// ONLY w_engL and w_engR (assets/defs/test_ship.def.toml:165-170). Every
+// other splice is cut-to-isolate only - no facet anywhere names it, so the
+// console correctly refuses its repair (nothing consumed). Mirrored here
+// to make that visible on the sheet, never to change the law.
+const NOFACET=["w_rcs","w_sensor","w_turret","w_fire_ctrl"];
 let S={wires:{},doors:{},spares:[],rdelta:0,spareN:0,breached:{}};
 WIRES.forEach(w=>S.wires[w]=true);
 DOORS.forEach(d=>S.doors[d.id]="closed");
@@ -211,7 +217,7 @@ function render(st){
     g+='<rect x="'+(fx-8)+'" y="478" width="16" height="16" fill="'+(lit?C.wire:"none")+'" stroke="'+col+'" stroke-width="1.4" opacity="0.9"/>';
     if(!okw){g+='<line x1="'+(fx-12)+'" y1="'+(BY+40)+'" x2="'+(fx+12)+'" y2="'+(BY+72)+'" stroke="'+C.bad+'" stroke-width="1.6"/>';}
     g+='</g>';
-    g+=T(fx,BY+88,f.wire+(lit?"":(okw?" (shed)":"")),okw?C.dim:C.bad,8);
+    g+=T(fx,BY+88,f.wire+(lit?"":(okw?" (shed)":(NOFACET.indexOf(f.wire)>=0?" (no facet)":""))),okw?C.dim:C.bad,8);
     g+='<line x1="'+fx+'" y1="494" x2="'+fx+'" y2="545" stroke="'+col+'" stroke-width="1.4"'+(okw?'':' stroke-dasharray="3 3"')+'/>';
     g+='<circle cx="'+fx+'" cy="560" r="15" fill="'+(lit?C.hot:"none")+'" stroke="'+(lit?C.hot:C.dim)+'" stroke-width="1.6"/>';
     g+=T(fx,595,f.sys,C.line,9);});
@@ -224,6 +230,7 @@ function render(st){
   g+='<rect x="1000" y="492" width="12" height="12" fill="'+(fk?C.wire:"none")+'" stroke="'+(fk?C.wire:C.bad)+'" stroke-width="1.2"/>';
   g+='</g>';
   g+=T(1016,486,"w_fire_ctrl SIGNAL",fk?C.dim:C.bad,8);
+  g+=T(640,624,"REPAIR PANEL panel_main: splices w_engL + w_engR ONLY (cut others = isolate)",C.dim,9);
 
   // legend + title block
   g+='<rect x="80" y="640" width="430" height="120" fill="none" stroke="'+C.line+'" stroke-width="1"/>';
@@ -239,7 +246,7 @@ function render(st){
   g+=T(810,692,"SHEET VE-SB-001  GA + POWER",C.dim,9,"start");
   g+=T(810,730,"SHIP CLOCK",C.dim,8,"start");
   g+=T(810,748,"t"+st.tick,C.wire,15,"start");
-  g+=T(990,692,"REV 004  2026-12-17",C.dim,9,"start");
+  g+=T(990,692,"REV 005  2026-12-17",C.dim,9,"start");
   g+=T(990,730,"SCALE",C.dim,8,"start");
   g+=T(990,748,"NTS",C.line,11,"start");
   document.getElementById("drawing").outerHTML='<g id="drawing">'+g+'</g>';
@@ -247,7 +254,9 @@ function render(st){
 }
 
 function door(id){send("door "+id+" "+(S.doors[id]==="open"?"close":"open"));}
-function breaker(w){if(S.wires[w])send("cut "+w);else repair(w);}
+function breaker(w){if(S.wires[w]){send("cut "+w);return;}
+  if(NOFACET.indexOf(w)>=0){logLine(w+": panel_main names only w_engL/w_engR - this splice cannot be repaired on this hull","err");return;}
+  repair(w);}
 function repair(w){if(!S.spares.length){logLine("no spare in cargo - +SPOOL first","err");return;}
   send("repair "+w+" "+S.spares[0]);}
 function addSpare(){S.spareN++;send("spare sp"+S.spareN+" wire.spool");}
