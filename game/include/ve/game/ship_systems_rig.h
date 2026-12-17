@@ -152,6 +152,9 @@ public:
     sim::PowerPool& pool() { return *m_pool; }
     sim::CargoManifest& cargo() { return *m_cargo; }
     const sim::loaded_hull& hull() const { return *m_hull; }
+    // SB.2: the console renders in this order — section ids, system ids,
+    // supply attr name — so the dashboard's byte-identity rests on it.
+    [[nodiscard]] const rig_setup& setup() const { return m_setup; }
 
 private:
     ship_systems_rig() = default;
