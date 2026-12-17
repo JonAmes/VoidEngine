@@ -46,6 +46,7 @@ as simbox, second TAB on the same bridge page.
 (nothing gets implemented until the user picks from TB.6.3)
 
 ## Follow-up: usability Tranche 1 (user approved 2026-12-17; per developer-change-spec.md)
+Gate read-back (2026-12-17, /tmp/doctest_tb74.txt): 266 cases / 13,379,737 asserts, 0 failed; ci_local GREEN 485.4 s. (The 2e56646 commit message's "265" was quoted before read-back - corrected here, history left intact.)
 - [x] TB.7.1 GOAL + SCORELINE (F5): headline ("B's hull hits 0 = you win — B's AI pilot fights back") + live per-side scoreline + winner banner when a hull reaches 0. — test: browser probe: scoreline 100%->20% live; breaking-off witness; final YOU WIN after 7.4 — commit: 16f0e69
 - [x] TB.7.2 SIM-EVENT LINES (F3+F8): renderTac diffs consecutive dashboards and logs plain-English sim events (SHIELD DOWN / IMPACT / gunner KO / OVERHEAT / WITHDREW / locked). GUI-only; derived only from state deltas. — test: t240 jump logged exactly the transition set (SHIELD DOWN, IMPACT, gunner KO, pilot WITHDRAW, LOCKED ON, OVERHEAT x2) — commit: 109f7f7
 - [x] TB.7.3 LIVE WATCH + TRACER COUNT (F2A): RUN checkbox on TACTICAL (step 18 @ 300 ms, eng-tab pattern) + proj counts drawn as tick-marks on the range line, labeled "count". — test: tick 240->402 unattended; scope lines 21 == 1+10+10 mid-burst; auto-stop at hull 0; fixup keeps SB.7 chatter law — commit: b241360 + a2187e8
