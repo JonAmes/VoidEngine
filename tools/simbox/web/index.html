@@ -109,6 +109,10 @@
   <b>GOAL:</b> get the enemy ship <b>B</b>'s HULL to 0 before yours hits 0 — B's computer pilot fights back.
   <span id="tacscores" style="float:right"></span>
   <span id="tacwinner" style="color:#ffd166;font-weight:bold"></span>
+  <div style="font-size:10px;color:#6f93b8;margin-top:4px">
+    SLANT = distance to the enemy · CLOSURE = how fast that distance shrinks ·
+    LOCK = fire computer has a solution · OVERHEAT = guns paused to cool ·
+    "pilot" = the ship's combat computer</div>
 </div>
 <svg id="tacscope" viewBox="0 0 1200 240" font-family="ui-monospace,Consolas,monospace">
 <defs><pattern id="grid2" width="20" height="20" patternUnits="userSpaceOnUse">
@@ -118,14 +122,14 @@
 </svg>
 <div id="tacgauges" style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:10px"></div>
 <div class="controls" style="margin-top:10px">
-  <b>GATES A</b>
-  <button onclick="tgate('A','man')">MAN A</button>
-  <button onclick="tgate('A','unman')">UNMAN A</button>
+  <b>YOUR GUN CREW</b>
+  <button onclick="tgate('A','man')">SEAT GUNNER</button>
+  <button onclick="tgate('A','unman')">VACATE GUNNER</button>
   <button id="taA" onclick="ttoggle('A','assist')">ASSIST A</button>
   <button id="twA" onclick="ttoggle('A','weapons')">WEAPONS A</button>
-  <b>GATES B</b>
-  <button onclick="tgate('B','man')">MAN B</button>
-  <button onclick="tgate('B','unman')">UNMAN B</button>
+  <b>ENEMY GUN CREW</b>
+  <button onclick="tgate('B','man')">SEAT GUNNER</button>
+  <button onclick="tgate('B','unman')">VACATE GUNNER</button>
   <button id="taB" onclick="ttoggle('B','assist')">ASSIST B</button>
   <button id="twB" onclick="ttoggle('B','weapons')">WEAPONS B</button>
   <b>TIME</b>
