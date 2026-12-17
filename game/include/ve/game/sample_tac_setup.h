@@ -38,6 +38,19 @@ inline tac_setup sample_tac_setup() {
     };
     s.a = side("A");
     s.b = side("B");
+    // TB.7.4 authoring asymmetry (usability: the duel must be WINNABLE):
+    // with both sides withdrawing at 0.30 and tracks holding station, the
+    // shipped FSM law (withdraw only exits when the contact leaves
+    // disengage_range) stalemates at hull ~20% forever. A ("your" pilot)
+    // fights to the edge; B keeps the coward threshold so the witness
+    // "the pilot reacts to attrition" (9.21) stays pinned and the sheet
+    // gets its "B is breaking off" beat. Authored data only - no law edit.
+    s.a.withdraw_integrity = 0.05;
+    // ...and A's guns run cooler (6 J/shot vs B's 12): without this, B's
+    // shield REGEN (6 J/s, 9.11 law) outpaces A's heat-throttled drip
+    // (~4 J/s) once the shield recharges - an unwinnable stalemate.
+    // Authored balance, witnessed by hull0_b_tick in the duel test.
+    s.a.heat_per_shot = 6.0f;
 
     // Tracks: close fast, then hold station at 280 m so the whole
     // engagement (lock, bursts, shield drain, hull, KO, withdraw) plays

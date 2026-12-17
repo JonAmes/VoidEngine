@@ -26,6 +26,8 @@ struct duel_facts {
     std::uint64_t turret_b_at_ko = 0, turret_b_end = 0;
     std::uint64_t fixed_b_end = 0;
     bool b_offline_end = false;
+    std::int64_t hull0_b_tick = -1;   // TB.7.4: the duel resolves to death
+    double hull_a_end = -1.0;
 };
 
 duel_facts run_duel(tac_setup setup, std::uint64_t ticks) {
@@ -51,6 +53,8 @@ duel_facts run_duel(tac_setup setup, std::uint64_t ticks) {
         }
         if (f.withdraw_b_tick < 0 && v.b.fsm == static_cast<int>(ai_state::withdraw))
             f.withdraw_b_tick = static_cast<std::int64_t>(v.tick_no);
+        if (f.hull0_b_tick < 0 && v.b.hull <= 0.0)
+            f.hull0_b_tick = static_cast<std::int64_t>(v.tick_no);
         if (f.overheat_a_tick < 0) {
             for (const auto& g : v.a.guns)
                 if (g.overheated) { f.overheat_a_tick = static_cast<std::int64_t>(v.tick_no); break; }
@@ -64,6 +68,7 @@ duel_facts run_duel(tac_setup setup, std::uint64_t ticks) {
         if (g.name == "fixed") f.fixed_b_end = g.shots;
     }
     f.b_offline_end = v.b.hull <= 0.0;
+    f.hull_a_end = v.a.hull;
     f.hash_end = rig->state_hash();
     return f;
 }
@@ -114,6 +119,10 @@ TEST_CASE("ship_tac_rig_duel") {
     CHECK(f.fixed_b_end > 0);
     // hull took real damage and the FSM reacted (integrity < 0.30).
     CHECK(f.withdraw_b_tick > 0);
+    // TB.7.4: with A fighting to the edge (authored), the duel RESOLVES:
+    // B's hull reaches 0 inside the pass and A survives it.
+    CHECK(f.hull0_b_tick > 0);
+    CHECK(f.hull_a_end > 0.0);
     CHECK(f.shots_a_end > 0);
     CHECK(f.shots_b_end > 0);
 }
