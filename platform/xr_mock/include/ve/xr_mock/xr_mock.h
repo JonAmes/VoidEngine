@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <expected>
+#include <array>
 #include <memory>
 #include <vector>
 
@@ -50,6 +51,14 @@ public:
     // Scripts a viewport scale copied into BOTH views at begin_frame
     // (clamped to [0,1] at copy — the raw script stays in the session).
     void script_viewport_scale(float scale);
+    // 10.5: replaces the synthetic slot handles of the NEXT
+    // create_image_protocol(kind) with real VkImages (the Tier-2 capture
+    // path needs images a gfx::device can actually read). Must be called
+    // BEFORE create_image_protocol for that kind; count must equal the
+    // protocol slot count (3) — a wrong count is an error value and changes
+    // nothing. Kinds without a script keep synthetic handles (10.2 pins).
+    std::expected<void, std::string> script_slot_images(
+        ve::platform::xr_view_kind kind, const std::vector<VkImage>& images);
     // Scripted head-pose move applied to the views of the NEXT frame
     // (10.4's predicted-pose pins ride on this).
     void script_head_move(const ve::core::math::trsd& rig_local);
@@ -78,6 +87,11 @@ public:
 private:
     friend class mock_image_protocol;  // records presents through the session
     void record_present(std::uint32_t slot, std::uint64_t frame_id);
+    // Scripted slot images for a kind (empty = keep synthetic handles).
+    // Indexed by static_cast<size_t>(kind); xr_view_kind is {left_eye,
+    // right_eye} — an array because the enum is closed and ordered.
+    static constexpr std::size_t kKindCount = 2;
+    std::array<std::vector<VkImage>, kKindCount> scripted_slot_images_{};
 
     mock_eye_script script_{};
     ve::platform::xr_session_state current_state_ = ve::platform::xr_session_state::idle;

@@ -91,6 +91,21 @@ void xr_mock_session::record_present(std::uint32_t slot, std::uint64_t frame_id)
     presented_.push_back({slot, frame_id});
 }
 
+std::expected<void, std::string> xr_mock_session::script_slot_images(
+    ve::platform::xr_view_kind kind, const std::vector<VkImage>& images) {
+    // kSlotCount is the protocol's slot count; a script must cover exactly
+    // it, else a later slot(i) would mix scripted and synthetic handles in
+    // one protocol — the exact confusion the Tier-2 capture test must not
+    // be able to hit.
+    if (images.size() != static_cast<std::size_t>(kSlotCount)) {
+        return std::unexpected("script_slot_images: expected " +
+                               std::to_string(kSlotCount) + " images, got " +
+                               std::to_string(images.size()));
+    }
+    scripted_slot_images_[static_cast<std::size_t>(kind)] = images;
+    return {};
+}
+
 std::expected<ve::platform::xr_frame_context, std::string>
 xr_mock_session::wait_frame() {
     if (open_frame_id_ != 0) {
@@ -170,6 +185,16 @@ public:
             slots_[i].format = format;
             slots_[i].width = width;
             slots_[i].height = height;
+        }
+        // Script overrides (10.5): Tier-2 tests pre-provision real VkImages
+        // via script_slot_images; size was validated there, so consume
+        // unconditionally. Unscripted kinds keep the synthetic handles.
+        const auto& scripted =
+            session_.scripted_slot_images_[static_cast<std::size_t>(kind_)];
+        if (!scripted.empty()) {
+            for (int i = 0; i < kSlotCount; ++i) {
+                slots_[i].image = scripted[static_cast<std::size_t>(i)];
+            }
         }
     }
 

@@ -146,6 +146,7 @@ add_executable(engine_tests
     gfx/test_golden_harness.cpp
     gfx/gfx_golden.cpp
     gfx/test_frame_sync.cpp
+    gfx/test_xr_present.cpp
     gfx/test_camera_rig.cpp
     gfx/test_depth_reversed_z.cpp
     gfx/test_logzoom_depth.cpp
@@ -165,6 +166,7 @@ add_executable(engine_tests
     platform/test_xr_mock_session.cpp
     platform/test_xr_session_states.cpp
     platform/test_xr_frame_loop_mock.cpp
+    platform/test_xr_swapchain.cpp
     gfx/test_world_canvas.cpp
     gfx/test_scene_orbit.cpp
     gfx/test_wsi_compile.cpp
