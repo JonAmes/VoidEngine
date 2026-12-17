@@ -40,7 +40,7 @@ as simbox, second TAB on the same bridge page.
 - One hostile; two-ship geometry only. No asteroids, no third parties.
 
 ## Follow-up: usability pass (user request 2026-12-17)
-- [ ] TB.6.1 persona audit report "what a 13-year-old finds missing" (simulated playtest - labelled as such; grounded in real DOM strings, not imagination) - commit: -
+- [x] TB.6.1 persona audit report "what a 13-year-old finds missing" (simulated playtest - labelled as such; grounded in real DOM strings, not imagination) - commit: 511e923
 - [x] TB.6.2 QA-seat adjudication of the audit (accept/reject + change spec per item) - commit: this docs commit
 - [x] TB.6.3 developer change report (synthesized, prioritized) - commit: this docs commit
 (nothing gets implemented until the user picks from TB.6.3)
@@ -54,11 +54,11 @@ Gate read-back (2026-12-17, /tmp/doctest_tb74.txt): 266 cases / 13,379,737 asser
 (no engine/console changes in this tranche; index.html + smoke only)
 
 ## Follow-up: usability Tranches 2+3 (user: "get all the issues addressed", 2026-12-17)
-- [ ] TB.8.1 LABELS (F4): seat-gunner verbs relabeled in the GUI (console verbs unchanged) + plain-word legend (slant/closure/lock/overheat). — test: DOM probe labels + legend present — commit: —
-- [ ] TB.8.2 IMPACT FLASH (F6): hull/shield bars flash + impact star on hit, driven by the state-diff engine. — test: DOM witness flash class/star during a burst — commit: —
-- [ ] TB.8.3 TOOLTIPS + START CARD (F1): title attrs on every control (count 0 -> N witnessed) + dismissible start-here card (sessionStorage). — test: DOM probe — commit: —
-- [ ] TB.9.1 CHECKPOINT/REWIND (F7): page-side record-since-checkpoint + REWIND = reset child + replay list (deterministic replay is a pinned property). Both tabs. — test: browser: rewind lands same tick + hash equality vs checkpoint hash — commit: —
-- [ ] TB.9.2 RESPONSIVE PASS (F9): touch targets >= 32 px, wrapping, fluid SVG; verify at 600 px viewport via CDP metrics override. — test: DOM probe at narrow width — commit: —
-- [ ] TB.9.3 SFX (F10): WebAudio chirps mapped to event classes; AudioContext armed on first gesture (autoplay law). — test: stubbed-AudioContext witness (osc count > 0 during duel) — commit: —
-- [ ] TB.9.4 TELEMETRY (F2B): ve_tac show gains `projs <A|B> <range>...` real projectile ranges (rig view + console line; SHOW_LINES 9 -> 11; tests re-pinned); scope draws tracers at TRUE ranges. — test: tac subset + smoke + browser probe marks == reported ranges — commit: —
+- [x] TB.8.1 LABELS (F4): seat-gunner verbs relabeled in the GUI (console verbs unchanged) + plain-word legend. — test: DOM probe: YOUR/ENEMY GUN CREW, SEAT/VACATE GUNNER x2, legend present — commit: db27770
+- [x] TB.8.2 IMPACT FLASH (F6): hull/shield bars flash + impact star on hit, driven by the state-diff engine. — test: star in scope at t165 (first pinned impact); flash class witnessed — commit: 77730dc
+- [x] TB.8.3 TOOLTIPS + START CARD (F1): title attrs on every control + dismissible start-here card (sessionStorage). — test: [title] count 38; #startcard fresh-present, gone after GOT IT, stays gone after reload — commit: 7ff0d6f + f4fa782
+- [x] TB.9.1 CHECKPOINT/REWIND (F7): page-side record-since-checkpoint + REWIND = reset child + replay list (deterministic replay is a pinned property). Both tabs. — test: step120/cp/step400/rewind -> hash a1df79dd == checkpoint hash at tick 120 (mid-duel 2fa599 differs) — commit: 49c2956 + fixes 8b7453d (empty cmd not recorded), 557ffd3 (RESET recorded+replayed), d035669 (replay runs every cmd)
+- [x] TB.9.2 RESPONSIVE PASS (F9): touch targets >= 32 px, wrapping, fluid SVG; verified at 600 px via CDP metrics override. — test: flex-wrap wrap, btn 34 px, no horizontal overflow — commit: fd29093
+- [x] TB.9.3 SFX (F10): WebAudio chirps mapped to event classes; AudioContext armed on first gesture (autoplay law). — test: 12 oscillators fired during a 240-tick duel (stubbed AudioContext) — commit: 0f6dd6e
+- [x] TB.9.4 TELEMETRY (F2B): ve_tac show gains `projs <A|B> <range>...` real projectile ranges (rig view + console line; block 9 -> 11 lines; tests re-pinned); scope draws tracers at TRUE ranges. — test: gate GREEN /tmp/ci_tb9.log 496.5 s; doctest read-back 266/13,379,739/0 (/tmp/doctest_tb9.txt); SMOKE PASS; browser t100 ranges 3 == counts 3 == marks 3 — commit: 4c44d53 + b189053 + 6ef1b7b
 (no core/gfx edits; game/ view + console dashboard extension only; ci_local re-run at TB.9.4)
