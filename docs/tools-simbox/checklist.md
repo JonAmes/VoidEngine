@@ -49,6 +49,9 @@ is a thin stdio host over it (ve_edit host shape, no UI).
 - [ ] SB.9.2 authored def: panel_main gains repair.target rows w_rcs/w_sensor/w_turret (power splices all field-repairable). w_fire_ctrl DELIBERATELY stays un-named (control-signal splice; keeps the no_facet error path witnessed). Cook byte-pin in tests/cook/test_hulldef.cpp re-pinned (panel_main facets 3->6). SB.1 M3 no_facet CHECK retargeted w_turret->w_fire_ctrl + new unknown_wire CHECK (repair an uncut wire). GUI NOFACET list -> [w_fire_ctrl], note reworded. — test: ship_rig/simbox subsets green + full ci_local (facet count could touch editor-panel pins) — commit: —
 - [ ] (i) GUI: cutting w_turret and repairing with a spool closes the loop ← SB.9.2
 
+## SB.10 — reactor slider + on/off (inserted 2026-12-17, user: "slider for the Reactor as well as an on/off button, remove the reactor buttons")
+- [ ] SB.10.1 GUI only: replace the three reactor delta buttons with a 0..170000 W setpoint slider (emits console 'reactor <inc>' computed from tracked cumulative rdelta; send on release, label live) + one REACTOR ON/OFF toggle (OFF->setpoint 0, ON->setpoint 170000 = full authored supply). Console/protocol untouched. — test: browser probe — slider to 60000 -> supply 60000 (brown-out shed visible); OFF -> supply 0 all dark; ON -> 170000 all lit; free-line 'reactor -5000' still tracked by slider — commit: —
+
 ## Known simplifications (record 2026-12-17)
 - Air-graph edges (which sections touch, which door seals the seam) are an
   AUTHORED config table for the sample hull, not cooked-geometry-derived:
