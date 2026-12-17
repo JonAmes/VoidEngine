@@ -105,6 +105,11 @@
 </div><!-- eng-pane -->
 
 <div id="tac-pane" style="display:none">
+<div id="tacgoal" style="border:1px solid #35577a;padding:6px 10px;margin-bottom:8px;font-size:13px">
+  <b>GOAL:</b> get the enemy ship <b>B</b>'s HULL to 0 before yours hits 0 — B's computer pilot fights back.
+  <span id="tacscores" style="float:right"></span>
+  <span id="tacwinner" style="color:#ffd166;font-weight:bold"></span>
+</div>
 <svg id="tacscope" viewBox="0 0 1200 240" font-family="ui-monospace,Consolas,monospace">
 <defs><pattern id="grid2" width="20" height="20" patternUnits="userSpaceOnUse">
 <path d="M20 0H0V20" fill="none" stroke="#12314e" stroke-width="0.6"/></pattern></defs>
@@ -295,7 +300,7 @@ function render(st){
   g+=T(810,692,"SHEET VE-SB-001  GA + POWER",C.dim,9,"start");
   g+=T(810,730,"SHIP CLOCK",C.dim,8,"start");
   g+=T(810,748,"t"+st.tick,C.wire,15,"start");
-  g+=T(990,692,"REV 010  2026-12-17",C.dim,9,"start");
+  g+=T(990,692,"REV 011  2026-12-17",C.dim,9,"start");
   g+=T(990,730,"SCALE",C.dim,8,"start");
   g+=T(990,748,"NTS",C.line,11,"start");
   document.getElementById("drawing").outerHTML='<g id="drawing">'+g+'</g>';
@@ -391,6 +396,17 @@ async function treset(){if(tbusy)return;tbusy=true;tlog("> RESET DUEL");
   tbusy=false;}
 function svgT(x,y,s,fill,size,anchor){return `<text x="${x}" y="${y}" fill="${fill}" font-size="${size||10}" text-anchor="${anchor||"start"}">${s}</text>`;}
 function renderTac(st){TS=st;
+  // TB.7.1 scoreline + goal banner (derived straight from the dashboard)
+  const pc=s=>[Math.round(100*s.hull/s.hull_max),Math.max(0,Math.round(100*s.shield/s.shield_cap))];
+  const [ah,ash]=pc(st.A),[bh,bsh]=pc(st.B);
+  document.getElementById("tacscores").textContent=
+    `A hull ${ah}% shield ${ash}%   |   B hull ${bh}% shield ${bsh}%`;
+  let win="";
+  if(st.B.hull<=0)win="\u2605 B DESTROYED \u2014 YOU WIN!";
+  else if(st.A.hull<=0)win="\u2716 YOUR SHIP IS GONE \u2014 the pilot AI won";
+  else if(st.B.fsm==="withdraw")win="B is breaking off \u2014 finish it";
+  else if(st.A.fsm==="withdraw")win="your pilot is breaking off";
+  document.getElementById("tacwinner").textContent=win;
   // scope: own ship A fixed left, hostile B at the reported slant range
   const ax=120,span=940,px=Math.min(span,Math.max(0,st.slant*1.05)),bx=ax+px;
   let g="";
