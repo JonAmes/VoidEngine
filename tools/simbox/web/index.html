@@ -1,227 +1,281 @@
 <!DOCTYPE html>
-<!-- tools-simbox SB.5.3 — the ship-systems seat. Same law the SB.1/SB.2
-     tests pin, made pokeable: breach -> vent -> isolate -> patch;
-     sever -> dark cascade (draw drops) -> spare repair; oversubscribe ->
-     shed -> restore. Doors/wires/spares render-state is DERIVED from the
-     console echoes (the bridge changes nothing server-side). -->
+<!-- tools-simbox SB.6 — the same seat drawn as an engineering diagram.
+     Protocol UNCHANGED: every glyph click posts one console line to the
+     bridge; doors/wires/spares/breaches are derived from the echoes.
+     Sheet VE-SB-001: general arrangement + air graph (upper) over the
+     electrical single-line (lower). Geometry follows the cooked z-axis of
+     the sample hull: engine_bay z-3, bridge z-2, midship z-1..0,
+     engineering z+1..3 (widths proportional). -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>VOIDENGINE // ship systems sandbox</title>
+<title>VE-SB-001 // ship systems schematic</title>
 <style>
   :root{color-scheme:dark}
   *{box-sizing:border-box}
-  body{margin:0;background:#0a0e15;color:#cdd8ea;
-    font:14px/1.45 system-ui,sans-serif;padding:14px}
-  h1{font-size:15px;letter-spacing:.14em;margin:0 0 2px;color:#e8f1ff}
-  .sub{color:#5c6c85;font-size:12px;margin-bottom:14px}
-  .grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
-    max-width:1280px}
-  .card{background:#111827;border:1px solid #1f2a3d;border-radius:10px;padding:12px}
-  .card h2{margin:0 0 8px;font-size:11px;letter-spacing:.12em;color:#7f92b0}
-  .num{font-family:ui-monospace,Consolas,monospace}
-  .air{font-size:26px;font-family:ui-monospace,Consolas,monospace}
-  .bar{height:8px;background:#1c2637;border-radius:4px;overflow:hidden;margin:6px 0 2px}
-  .bar>i{display:block;height:100%;border-radius:4px;transition:width .25s}
-  .tag{display:inline-block;font-size:10px;padding:2px 7px;border-radius:9px;
-    background:#3a2b10;color:#ffb454;margin:4px 4px 0 0}
-  .tag.red{background:#3d1420;color:#ff5470}
-  button{background:#1a2436;color:#cdd8ea;border:1px solid #2b3a55;border-radius:7px;
-    padding:5px 10px;font-size:12px;cursor:pointer}
-  button:hover{background:#243350;border-color:#3c516f}
-  button.danger{border-color:#5a2333;color:#ff8ba0}
-  button.danger:hover{background:#3d1420}
-  button.go{border-color:#1e4a2c;color:#7ee39b}
-  button.go:hover{background:#12331d}
-  .row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:8px}
-  .lamp{display:flex;justify-content:space-between;align-items:center;
-    padding:4px 0;border-bottom:1px solid #17202f;font-size:13px}
-  .lamp .dot{width:10px;height:10px;border-radius:50%;background:#33415c}
-  .lamp .dot.on{background:#3fd06a;box-shadow:0 0 8px #3fd06a55}
-  .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;
-    border-radius:7px;background:#152033;margin:0 6px 6px 0;font-size:12px;
-    font-family:ui-monospace,monospace}
-  .chip .st{width:8px;height:8px;border-radius:50%;background:#37c8ff}
-  .chip .st.cut{background:#ff5470;box-shadow:0 0 6px #ff547055}
-  .doors{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
-  .door{border:1px solid #2b3a55;border-radius:8px;padding:6px 10px;font-size:12px}
-  .door b{font-family:ui-monospace,monospace;color:#e8f1ff}
-  .door.open{border-color:#1e4a2c}.door.shut{border-color:#5a2333}
-  #log{font-family:ui-monospace,Consolas,monospace;font-size:12px;max-height:230px;
-    overflow-y:auto;background:#0c1220;border-radius:8px;padding:8px}
-  #log .cmd{color:#5c6c85}
-  #log .err{color:#ff8ba0}
-  .tick{font-size:30px;font-family:ui-monospace,monospace;color:#37c8ff}
-  input[type=number]{width:110px;background:#0c1220;border:1px solid #2b3a55;
-    border-radius:6px;color:#cdd8ea;padding:5px;font-family:ui-monospace,monospace}
-  label{font-size:12px;color:#7f92b0}
-  .wide{grid-column:1/-1}
+  body{margin:0;background:#06121f;color:#cfe3f5;
+    font:14px/1.45 ui-monospace,Consolas,monospace;padding:14px}
+  .sheet{max-width:1240px;margin:0 auto}
+  svg{width:100%;height:auto;background:#0a2036;border:1px solid #2b4a6b;
+    border-radius:6px;display:block}
+  .hit{cursor:pointer}
+  .hit:hover{filter:brightness(1.5)}
+  .flow{stroke-dasharray:6 6;animation:dash 1.2s linear infinite}
+  @keyframes dash{to{stroke-dashoffset:-24}}
+  .controls{display:flex;gap:14px;flex-wrap:wrap;align-items:center;
+    margin-top:10px;background:#0a2036;border:1px solid #2b4a6b;
+    border-radius:6px;padding:10px 14px;font-size:13px}
+  .controls b{color:#8fb4d8;letter-spacing:.1em;font-size:11px}
+  button{background:#123354;color:#cfe3f5;border:1px solid #2b4a6b;
+    border-radius:5px;padding:5px 10px;font-size:12px;cursor:pointer;
+    font-family:inherit}
+  button:hover{background:#1a4a76}
+  button.danger{border-color:#8d3247;color:#ff9db0}
+  button.go{border-color:#1e5c38;color:#8ce8ab}
+  select,input[type=number],input[type=text]{background:#06121f;
+    border:1px solid #2b4a6b;border-radius:5px;color:#cfe3f5;padding:5px;
+    font-family:inherit;font-size:12px}
+  #log{font-size:12px;max-height:200px;overflow-y:auto;background:#081726;
+    border:1px solid #2b4a6b;border-radius:6px;padding:8px;margin-top:10px}
+  #log .cmd{color:#6f93b8}
+  #log .err{color:#ff9db0}
 </style>
 </head>
 <body>
-<h1>VOIDENGINE <span style="color:#37c8ff">//</span> SHIP SYSTEMS SANDBOX</h1>
-<div class="sub">ve_sim seat — the sim is the shipped law (60 Hz, fp64 reservoirs);
-every control posts one console line. Doors/wires/spares are tracked from the
-console's own echoes.</div>
+<div class="sheet">
+<svg id="draw" viewBox="0 0 1200 780" font-family="ui-monospace,Consolas,monospace">
+<defs>
+  <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+    <path d="M20 0H0V20" fill="none" stroke="#12314e" stroke-width="0.6"/>
+  </pattern>
+  <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <line x1="0" y1="0" x2="0" y2="7" stroke="#cfe3f5" stroke-width="1"/>
+  </pattern>
+  <marker id="arw" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+    <path d="M0 0L8 4L0 8z" fill="#ef5f7f"/>
+  </marker>
+  <marker id="arw2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+    <path d="M0 0L8 4L0 8z" fill="#6f93b8"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="1200" height="780" fill="url(#grid)"/>
+<g id="drawing"></g>
+</svg>
 
-<div class="grid">
-  <div class="card" style="max-width:220px">
-    <h2>SHIP CLOCK</h2>
-    <div class="tick num" id="tick">t0</div>
-    <div class="row">
-      <button onclick="send('step 1')">+1</button>
-      <button onclick="send('step 10')">+10</button>
-      <button onclick="send('step 60')">+60</button>
-      <button onclick="send('step 600')">+600</button>
-    </div>
-    <div class="row">
-      <label><input type="checkbox" id="watch" onchange="toggleWatch()"> watch
-      (0.3 s ≈ real-time)</label>
-    </div>
-    <div class="row">
-      <button class="danger" onclick="reset()">RESET SHIP</button>
-    </div>
-  </div>
+<div class="controls">
+  <b>TIME</b>
+  <button onclick="send('step 1')">+1</button>
+  <button onclick="send('step 10')">+10</button>
+  <button onclick="send('step 60')">+60</button>
+  <button onclick="send('step 600')">+600</button>
+  <label><input type="checkbox" id="watch" onchange="toggleWatch()"> RUN (0.3s ≈ realtime)</label>
+  <b>SECTION OPS</b>
+  <select id="secSel"></select>
+  <button class="danger" onclick="secOp('breach')">BREACH</button>
+  <button class="go" onclick="secOp('patch')">PATCH</button>
+  <b>REACTOR</b>
+  <button class="danger" onclick="send('reactor -10000')">−10kW</button>
+  <button class="danger" onclick="send('reactor -50000')">−50kW</button>
+  <button class="danger" onclick="send('reactor -161000')">−161kW</button>
+  <input type="number" id="rdelta" placeholder="ΔW" step="1000" style="width:90px">
+  <button onclick="applyReactor()">APPLY</button>
+  <button class="go" onclick="restoreReactor()">RESTORE</button>
+  <b>SPARES</b>
+  <button onclick="addSpare()">+SPOOL</button>
+  <span id="spares">—</span>
+  <button class="danger" onclick="reset()">RESET SHIP</button>
+</div>
 
-  <div class="card">
-    <h2>POWER</h2>
-    <div class="num" id="pow"></div>
-    <div class="bar"><i id="powbar" style="background:#37c8ff"></i></div>
-    <div class="row">
-      <button class="danger" onclick="send('reactor -10000')">reactor −10 kW</button>
-      <button class="danger" onclick="send('reactor -50000')">−50 kW</button>
-      <button class="danger" onclick="send('reactor -161000')">−161 kW (brown-out)</button>
-    </div>
-    <div class="row">
-      <input type="number" id="rdelta" placeholder="delta W" step="1000">
-      <button onclick="applyReactor()">apply delta</button>
-      <button class="go" id="restore" onclick="restoreReactor()">restore</button>
-    </div>
-    <div style="font-size:10px;color:#5c6c85;margin-top:6px">lamps = pool feed (brown-out sheds these); wire cuts show in the draw number</div>
-    <div id="lamps" style="margin-top:4px"></div>
-  </div>
-
-  <div class="card">
-    <h2>WIRING &amp; CARGO</h2>
-    <div id="wires"></div>
-    <div class="row">
-      <button onclick="addSpare()">+ spool spare</button>
-      <span class="num" id="spares"></span>
-    </div>
-  </div>
-
-  <div class="card wide">
-    <h2>SECTIONS <span style="color:#5c6c85">— breach drains 2.0/tick; the pump (1.875/s) can't outrun a leak; atmo.low at ≤ 40</span></h2>
-    <div class="grid" id="sections" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))"></div>
-    <h2 style="margin-top:14px">DOORS <span style="color:#5c6c85">— sealed doors stop the air graph</span></h2>
-    <div class="doors" id="doors"></div>
-  </div>
-
-  <div class="card wide">
-    <h2>CONSOLE</h2>
-    <div class="row" style="margin:0 0 8px 0">
-      <input type="text" id="cmdin" style="flex:1;background:#0c1220;border:1px solid #2b3a55;border-radius:6px;color:#cdd8ea;padding:6px;font-family:ui-monospace,monospace"
-        placeholder="free line: breach <section> | patch <section> | cut <wire> | repair <wire> <spare> | spare <id> <tag> | door <id> open|close | reactor <dW> | step <n>"
-        onkeydown="if(event.key==='Enter')send(this.value)">
-      <button onclick="send(document.getElementById('cmdin').value)">run</button>
-    </div>
-    <div id="log"></div>
-  </div>
+<div class="controls" style="margin-top:8px">
+  <input type="text" id="cmdin" style="flex:1"
+    placeholder="console: breach|patch|cut|repair|spare|door|reactor|step ..."
+    onkeydown="if(event.key==='Enter')send(this.value)">
+  <button onclick="send(document.getElementById('cmdin').value)">RUN LINE</button>
+</div>
+<div id="log"></div>
 </div>
 
 <script>
-const SECTIONS = ["bridge","midship","engine_bay","engineering"];
-const WIRES = ["w_engL","w_engR","w_rcs","w_sensor","w_turret","w_fire_ctrl"];
-const DOORS = {door_1:"midship↔engineering", door_2:"bridge↔midship", door_3:"bridge↔engine_bay"};
-let S = {wires:{}, doors:{}, spares:[], rdelta:0, spareN:0};
+const C={paper:"#0a2036",line:"#b8d4ee",dim:"#6f93b8",hot:"#ffd166",
+  ok:"#46c07a",warn:"#e8b64c",bad:"#ef5f7f",wire:"#57c7ff"};
+// cooked z-axis layout: engine_bay 1u, bridge 1u, midship 2u, engineering 3u
+const SEC=[{id:"engine_bay",u:1,z:"z=-3"},{id:"bridge",u:1,z:"z=-2"},
+  {id:"midship",u:2,z:"z=-1..0"},{id:"engineering",u:3,z:"z=+1..3"}];
+const DOORS=[{id:"door_3",at:0,link:"engine_bay=bridge"},
+  {id:"door_2",at:1,link:"bridge=midship"},
+  {id:"door_1",at:2,link:"midship=engineering"}];
+const FEED=[{sys:"engine_L",wire:"w_engL"},{sys:"engine_R",wire:"w_engR"},
+  {sys:"rcs_wt",wire:"w_rcs"},{sys:"sensor_scan",wire:"w_sensor"},
+  {sys:"turret_dorsal",wire:"w_turret"}];
+const WIRES=FEED.map(f=>f.wire).concat(["w_fire_ctrl"]);
+let S={wires:{},doors:{},spares:[],rdelta:0,spareN:0,breached:{}};
 WIRES.forEach(w=>S.wires[w]=true);
-Object.keys(DOORS).forEach(d=>S.doors[d]="closed");
-let busy=false, watchTimer=null;
+DOORS.forEach(d=>S.doors[d.id]="closed");
+let busy=false,watchTimer=null;
 
 function logLine(t,cls){const l=document.getElementById("log");
-  const d=document.createElement("div"); d.className=cls||""; d.textContent=t;
-  l.prepend(d); while(l.childNodes.length>60)l.removeChild(l.lastChild);}
-
-function derive(echo){
-  for(const e of echo){
-    let m;
-    if(m=e.match(/^breach '(\S+)' severed(.*)$/)){m[2].trim().split(/\s+/).filter(Boolean).forEach(w=>S.wires[w]=false);}
-    else if(m=e.match(/^cut (\S+)$/)){S.wires[m[1]]=false;}
-    else if(m=e.match(/^repaired (\S+)$/)){S.wires[m[1]]=true;}
-    else if(m=e.match(/^spare (\S+)$/)){S.spares.push(m[1]);}
-    else if(m=e.match(/^door (\S+) (open|close)$/)){S.doors[m[1]]=m[2]==="open"?"open":"closed";}
-    else if(m=e.match(/^reactor delta ([-\d.]+) ->/)){S.rdelta=parseFloat(m[1]);}
-    if(e.startsWith("refused")||e.startsWith("unknown")) logLine(e,"err");
-    else logLine(e);
+  const d=document.createElement("div");d.className=cls||"";d.textContent=t;
+  l.prepend(d);while(l.childNodes.length>60)l.removeChild(l.lastChild);}
+function derive(echo){for(const e of echo){let m;
+  if(m=e.match(/^breach '(\S+)' severed(.*)$/)){S.breached[m[1]]=true;
+    m[2].trim().split(/\s+/).filter(Boolean).forEach(w=>S.wires[w]=false);}
+  else if(m=e.match(/^patched (\S+)$/)){delete S.breached[m[1]];}
+  else if(m=e.match(/^cut (\S+)$/)){S.wires[m[1]]=false;}
+  else if(m=e.match(/^repaired (\S+)$/)){S.wires[m[1]]=true;
+    S.spares.shift();  // the bridge consumed the spare on success (ids count up)
   }
-}
+  else if(m=e.match(/^spare (\S+)$/)){S.spares.push(m[1]);}
+  else if(m=e.match(/^door (\S+) (open|close)$/)){S.doors[m[1]]=m[2];}
+  else if(m=e.match(/^reactor delta ([-\d.]+) ->/)){S.rdelta=parseFloat(m[1]);}
+  if(e.startsWith("refused")||e.startsWith("unknown"))logLine(e,"err");else logLine(e);}}
+
+function T(x,y,s,fill,size,anchor,ls){return '<text x="'+x+'" y="'+y+'" fill="'+fill+
+  '" font-size="'+(size||11)+'" text-anchor="'+(anchor||"middle")+'" letter-spacing="'+(ls||"1")+'">'+s+'</text>';}
+function bubble(x,y,tag,val,valCol){return '<circle cx="'+x+'" cy="'+y+'" r="15" fill="'+C.paper+'" stroke="'+C.line+'" stroke-width="1.2"/>'+
+  T(x,y-3,tag,C.dim,8)+'<text x="'+x+'" y="'+(y+7)+'" fill="'+(valCol||C.line)+'" font-size="9" text-anchor="middle">'+val+'</text>';}
+
 function render(st){
-  document.getElementById("tick").textContent="t"+st.tick;
-  document.getElementById("pow").innerHTML=
-    "supply <b>"+st.power["supply"].toFixed(0)+"</b> W &nbsp;draw <b>"+st.power["draw"].toFixed(0)+"</b> W";
-  document.getElementById("powbar").style.width=Math.min(100,100*st.power["draw"]/st.power["supply"])+"%";
-  document.getElementById("powbar").style.background=st.power["draw"]>st.power["supply"]?"#ff5470":"#37c8ff";
-  document.getElementById("lamps").innerHTML=st.systems.map(s=>
-    '<div class="lamp"><span>'+s.id+'</span><span class="dot '+(s.lit?"on":"")+'"></span></div>').join("");
+  const HX=80,HY=170,HH=150,TOTAL=7,U=(1000-HX)/TOTAL;
+  let x=HX;const boxes={};
+  for(const s of SEC){boxes[s.id]={x:x,w:s.u*U};x+=s.u*U;}
+  let g="";
+  // hull outline (bow toward +z)
+  g+='<path d="M'+HX+' '+HY+'H'+(HX+920-30)+'L'+(HX+950)+' '+(HY+HH/2)+'L'+(HX+920)+' '+(HY+HH)+'H'+HX+'Z" fill="none" stroke="'+C.line+'" stroke-width="2"/>';
+  g+='<line x1="'+(HX+925)+'" y1="'+(HY+HH/2)+'" x2="'+(HX+955)+'" y2="'+(HY+HH/2)+'" stroke="'+C.dim+'" stroke-width="1" marker-end="url(#arw2)"/>';
+  g+=T(HX+962,HY+HH/2+4,"+z",C.dim,10,"start");
+  // duct line (air graph) along the top; animated when any door is open
+  const anyOpen=DOORS.some(d=>S.doors[d.id]==="open");
+  g+='<path d="M'+(HX+20)+' 130H'+(HX+900)+'" fill="none" stroke="'+(anyOpen?C.wire:C.dim)+'" stroke-width="1.4" class="'+(anyOpen?"flow":"")+'"/>';
+  g+=T(HX,120,"AIR GRAPH - RESERVOIRS / SEAMS",C.dim,10,"start");
   // sections
-  document.getElementById("sections").innerHTML=st.sections.map(sec=>{
-    const v=sec.air, col=v<=5?"#ff5470":(v<=40?"#ffb454":"#3fd06a");
-    return '<div style="padding:6px 4px"><div style="color:#9fb2cf">'+sec.id+'</div>'+
-      '<div class="air" style="color:'+col+'">'+v.toFixed(1)+'</div>'+
-      '<div class="bar"><i style="width:'+Math.max(0,v)+'%;background:'+col+'"></i></div>'+
-      sec.tags.map(t=>'<span class="tag '+(t==="atmo.empty"?"red":"")+'">'+t+'</span>').join("")+
-      '<div class="row"><button class="danger" onclick="send(\'breach '+sec.id+'\')">breach</button>'+
-      '<button class="go" onclick="send(\'patch '+sec.id+'\')">patch</button></div></div>';
-  }).join("");
-  // doors
-  document.getElementById("doors").innerHTML=Object.entries(DOORS).map(([d,link])=>{
-    const open=S.doors[d]==="open";
-    return '<div class="door '+(open?"open":"shut")+'"><b>'+d+'</b> '+link+
-      ' — '+(open?"OPEN":"sealed")+' <button onclick="send(\'door '+d+' '+(open?"close":"open")+'\')">'+(open?"close":"open")+'</button></div>';
-  }).join("");
-  // wires
-  document.getElementById("wires").innerHTML=WIRES.map(w=>{
-    const ok=S.wires[w];
-    return '<span class="chip"><span class="st '+(ok?"":"cut")+'"></span>'+w+
-      (ok?' <button onclick="send(\'cut '+w+'\')" title="sever">cut</button>'
-         :' <button onclick="repair(\''+w+'\')" title="repair with first spare">repair</button>')+
-      '</span>';
-  }).join("");
-  document.getElementById("spares").textContent="spares: "+(S.spares.join(", ")||"—");
-  document.getElementById("restore").disabled=S.rdelta===0;
+  for(const s of SEC){
+    const b=boxes[s.id],sec=st.sections.find(q=>q.id===s.id);
+    const v=sec?sec.air:0,col=v<=5?C.bad:(v<=40?C.warn:C.ok);
+    g+='<rect x="'+b.x+'" y="'+HY+'" width="'+b.w+'" height="'+HH+'" fill="none" stroke="'+C.line+'" stroke-width="1"/>';
+    // hatched level
+    const h=Math.max(0,Math.min(100,v))/100*(HH-12);
+    g+='<rect x="'+(b.x+3)+'" y="'+(HY+HH-6-h)+'" width="'+(b.w-6)+'" height="'+h+'" fill="'+col+'" opacity="0.16"/>';
+    g+='<rect x="'+(b.x+3)+'" y="'+(HY+HH-6-h)+'" width="'+(b.w-6)+'" height="'+h+'" fill="url(#hatch)" opacity="0.28"/>';
+    g+='<line x1="'+(b.x+3)+'" y1="'+(HY+HH-6-h)+'" x2="'+(b.x+b.w-3)+'" y2="'+(HY+HH-6-h)+'" stroke="'+col+'" stroke-width="1.6"/>';
+    g+=T(b.x+b.w/2,HY+16,s.id.toUpperCase(),C.line,12);
+    g+=T(b.x+b.w/2,HY+30,s.z,C.dim,10);
+    const tags=(sec&&sec.tags.length)?sec.tags.join(" "):"";
+    if(tags)g+=T(b.x+b.w/2,HY+44,tags,col,10);
+    g+=bubble(b.x+b.w-22,HY+42,"LT",Math.round(v),col);
+    // breach glyph
+    if(S.breached[s.id]){const bx=b.x+b.w/2,by=HY+HH;
+      g+='<path d="M'+(bx-12)+' '+(by-6)+'L'+(bx-4)+' '+(by+2)+'L'+(bx+2)+' '+(by-8)+'L'+(bx+8)+' '+(by+4)+'L'+(bx+14)+' '+(by-4)+'" fill="none" stroke="'+C.bad+'" stroke-width="2"/>';
+      g+='<line x1="'+(bx-6)+'" y1="'+(by+4)+'" x2="'+(bx-14)+'" y2="'+(by+22)+'" stroke="'+C.bad+'" stroke-width="1.4" marker-end="url(#arw)"/>';
+      g+='<line x1="'+(bx+6)+'" y1="'+(by+4)+'" x2="'+(bx+14)+'" y2="'+(by+22)+'" stroke="'+C.bad+'" stroke-width="1.4" marker-end="url(#arw)"/>';
+      g+=T(bx,by+38,"LEAK",C.bad,9);}
+    g+=T(b.x+b.w/2,HY-10,Math.round(v)+"%",col,13);
+  }
+  // doors as bowties on the seams
+  for(const d of DOORS){const sb=boxes[SEC[d.at].id],dx=sb.x+sb.w,cy=HY+HH/2;
+    const open=S.doors[d.id]==="open";
+    g+='<g class="hit" onclick="door(\''+d.id+'\')">'+
+      '<path d="M'+(dx-10)+' '+(cy-10)+'L'+(dx+10)+' '+(cy-10)+'L'+dx+' '+cy+'Z" fill="'+(open?"none":C.bad)+'" stroke="'+(open?C.ok:C.bad)+'" stroke-width="1.6"/>'+
+      '<path d="M'+(dx-10)+' '+(cy+10)+'L'+(dx+10)+' '+(cy+10)+'L'+dx+' '+cy+'Z" fill="'+(open?"none":C.bad)+'" stroke="'+(open?C.ok:C.bad)+'" stroke-width="1.6"/>'+
+      T(dx,HY+HH+16,d.id+(open?" OPEN":" SEAL"),open?C.ok:C.bad,10)+'</g>';
+    g+='<line x1="'+dx+'" y1="130" x2="'+dx+'" y2="'+HY+'" stroke="'+(open?C.wire:C.dim)+'" stroke-width="1.2" class="'+(open?"flow":"")+'"/>';}
+
+  // ---- electrical single line ----
+  const BY=420;
+  g+=T(HX,BY-32,"POWER DISTRIBUTION - SINGLE LINE",C.dim,10,"start");
+  // reactor source
+  g+='<circle cx="120" cy="'+(BY+40)+'" r="22" fill="none" stroke="'+C.line+'" stroke-width="1.6"/>';
+  g+='<path d="M104 '+(BY+40)+'q4 -8 8 0t8 0t8 0t8 0" fill="none" stroke="'+C.line+'" stroke-width="1.4"/>';
+  g+=T(120,BY+82,"REACTOR_1",C.line,9);
+  g+=T(120,BY+94,Math.round(st.power["supply"])+" W",C.hot,10);
+  // bus
+  g+='<line x1="150" y1="'+BY+'" x2="1080" y2="'+BY+'" stroke="'+C.hot+'" stroke-width="3"/>';
+  g+=T(1080,BY-10,"BUS  DRAW "+Math.round(st.power["draw"])+" W",C.hot,10,"end");
+  const xs=[250,400,540,680,810,940];
+  // life_support: direct fuse (attr-fed)
+  (function(){const fx=xs[0],sys=st.systems.find(s=>s.id==="life_support");
+    g+='<line x1="'+fx+'" y1="'+BY+'" x2="'+fx+'" y2="545" stroke="'+C.wire+'" stroke-width="1.4"/>';
+    g+='<rect x="'+(fx-7)+'" y="'+(BY+36)+'" width="14" height="14" fill="'+C.paper+'" stroke="'+C.line+'"/>';
+    g+='<line x1="'+fx+'" y1="'+(BY+36)+'" x2="'+fx+'" y2="'+(BY+50)+'" stroke="'+C.wire+'" stroke-width="1.4"/>';
+    g+=T(fx,BY+68,"(attr-fed)",C.dim,8);
+    g+='<circle cx="'+fx+'" cy="560" r="15" fill="'+(sys&&sys.lit?C.hot:"none")+'" stroke="'+(sys&&sys.lit?C.hot:C.dim)+'" stroke-width="1.6"/>';
+    g+=T(fx,595,"life_support",C.line,9);})();
+  FEED.forEach(function(f,i){const fx=xs[i+1],sys=st.systems.find(s=>s.id===f.sys);
+    const okw=S.wires[f.wire];
+    const lit=sys&&sys.lit&&okw;
+    const col=okw?(lit?C.wire:C.dim):C.bad;  // dim = wire intact but pool shed
+    g+='<line x1="'+fx+'" y1="'+BY+'" x2="'+fx+'" y2="478" stroke="'+col+'" stroke-width="1.4"/>';
+    // breaker glyph: click = cut; click-open = repair with first spare
+    g+='<g class="hit" onclick="breaker(\''+f.wire+'\')">';
+    g+='<rect x="'+(fx-8)+'" y="478" width="16" height="16" fill="'+(lit?C.wire:"none")+'" stroke="'+col+'" stroke-width="1.4" opacity="0.9"/>';
+    if(!okw){g+='<line x1="'+(fx-12)+'" y1="'+(BY+40)+'" x2="'+(fx+12)+'" y2="'+(BY+72)+'" stroke="'+C.bad+'" stroke-width="1.6"/>';}
+    g+='</g>';
+    g+=T(fx,BY+88,f.wire+(lit?"":(okw?" (shed)":"")),okw?C.dim:C.bad,8);
+    g+='<line x1="'+fx+'" y1="494" x2="'+fx+'" y2="545" stroke="'+col+'" stroke-width="1.4"'+(okw?'':' stroke-dasharray="3 3"')+'/>';
+    g+='<circle cx="'+fx+'" cy="560" r="15" fill="'+(lit?C.hot:"none")+'" stroke="'+(lit?C.hot:C.dim)+'" stroke-width="1.6"/>';
+    g+=T(fx,595,f.sys,C.line,9);});
+  // w_fire_ctrl signal branch: seat -> turret (dashed)
+  const fk=S.wires["w_fire_ctrl"];
+  g+='<g class="hit" onclick="breaker(\'w_fire_ctrl\')">';
+  g+='<circle cx="1060" cy="500" r="10" fill="none" stroke="'+C.line+'" stroke-width="1.2"/>';
+  g+=T(1060,525,"seat_pilot",C.dim,8);
+  g+='<path d="M1050 500H980V560H955" fill="none" stroke="'+(fk?C.wire:C.bad)+'" stroke-width="1.2" stroke-dasharray="5 4"/>';
+  g+='<rect x="1000" y="492" width="12" height="12" fill="'+(fk?C.wire:"none")+'" stroke="'+(fk?C.wire:C.bad)+'" stroke-width="1.2"/>';
+  g+='</g>';
+  g+=T(1016,486,"w_fire_ctrl SIGNAL",fk?C.dim:C.bad,8);
+
+  // legend + title block
+  g+='<rect x="80" y="640" width="430" height="120" fill="none" stroke="'+C.line+'" stroke-width="1"/>';
+  g+=T(90,660,"LEGEND",C.dim,9,"start");
+  g+='<path d="M96 686h16l-8 8z M96 702h16l-8 -8z" fill="none" stroke="'+C.bad+'" stroke-width="1.2"/>'+T(140,697,"door sealed",C.dim,8,"start");
+  g+='<path d="M196 686h16l-8 8z M196 702h16l-8 -8z" fill="none" stroke="'+C.ok+'" stroke-width="1.2"/>'+T(240,697,"door open",C.dim,8,"start");
+  g+='<rect x="300" y="686" width="12" height="12" fill="'+C.wire+'"/>'+T(330,697,"breaker closed",C.dim,8,"start");
+  g+='<rect x="96" y="720" width="12" height="12" fill="none" stroke="'+C.bad+'" stroke-width="1.2"/>'+T(126,731,"breaker open (cut)",C.dim,8,"start");
+  g+='<rect x="300" y="718" width="40" height="14" fill="url(#hatch)" opacity="0.4" stroke="'+C.dim+'"/>'+T(360,731,"air level",C.dim,8,"start");
+  g+='<rect x="800" y="640" width="360" height="120" fill="none" stroke="'+C.line+'" stroke-width="1.4"/>';
+  g+='<line x1="800" y1="672" x2="1160" y2="672" stroke="'+C.line+'"/><line x1="800" y1="712" x2="1160" y2="712" stroke="'+C.line+'"/><line x1="980" y1="672" x2="980" y2="760" stroke="'+C.line+'"/>';
+  g+=T(810,662,"VOIDENGINE SHIP SYSTEMS SANDBOX",C.line,11,"start",1.5);
+  g+=T(810,692,"SHEET VE-SB-001  GA + POWER",C.dim,9,"start");
+  g+=T(810,730,"SHIP CLOCK",C.dim,8,"start");
+  g+=T(810,748,"t"+st.tick,C.wire,15,"start");
+  g+=T(990,692,"REV 002  2026-12-17",C.dim,9,"start");
+  g+=T(990,730,"SCALE",C.dim,8,"start");
+  g+=T(990,748,"NTS",C.line,11,"start");
+  document.getElementById("drawing").outerHTML='<g id="drawing">'+g+'</g>';
+  document.getElementById("spares").textContent=S.spares.length?S.spares.join(", "):"—";
 }
-async function post(body){
-  const r=await fetch("/api/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-  return await r.json();
-}
-async function send(cmd){
-  cmd=(cmd||"").trim(); if(!cmd||busy)return;
-  if(cmd==="step 0")return;
-  busy=true; logLine("> "+cmd,"cmd");
-  try{const j=await post({cmd}); if(j.error)logLine(j.error,"err");
-      else{derive(j.echo); render(j.state);}}
+
+function door(id){send("door "+id+" "+(S.doors[id]==="open"?"close":"open"));}
+function breaker(w){if(S.wires[w])send("cut "+w);else repair(w);}
+function repair(w){if(!S.spares.length){logLine("no spare in cargo - +SPOOL first","err");return;}
+  send("repair "+w+" "+S.spares[0]);}
+function addSpare(){S.spareN++;send("spare sp"+S.spareN+" wire.spool");}
+function secOp(v){send(v+" "+document.getElementById("secSel").value);}
+function applyReactor(){const v=parseFloat(document.getElementById("rdelta").value);if(!isNaN(v))send("reactor "+v);}
+function restoreReactor(){if(S.rdelta!==0)send("reactor "+(-S.rdelta));}
+async function post(b){const r=await fetch("/api/run",{method:"POST",
+  headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});return await r.json();}
+async function send(cmd){cmd=(cmd||"").trim();if(!cmd||busy)return;busy=true;
+  logLine("> "+cmd,"cmd");
+  try{const j=await post({cmd});if(j.error)logLine(j.error,"err");
+    else{derive(j.echo);render(j.state);}}
   catch(e){logLine("bridge error: "+e,"err");}
-  busy=false;
-}
-function repair(w){ if(!S.spares.length){logLine("no spare in cargo — add a spool first","err");return;}
-  send("repair "+w+" "+S.spares[0]); }
-function addSpare(){ S.spareN++; send("spare sp"+S.spareN+" wire.spool"); }
-function applyReactor(){ const v=parseFloat(document.getElementById("rdelta").value);
-  if(!isNaN(v)) send("reactor "+v); }
-function restoreReactor(){ if(S.rdelta!==0) send("reactor "+(-S.rdelta)); }
-async function reset(){ stopWatch(); busy=true;
-  S.wires.forEach&&(0); WIRES.forEach(w=>S.wires[w]=true);
-  Object.keys(DOORS).forEach(d=>S.doors[d]="closed");
-  S.spares=[]; S.rdelta=0; S.spareN=0; logLine("> RESET");
-  try{const j=await post({reset:true}); if(j.error)logLine(j.error,"err");
-      else render(j.state);}catch(e){logLine("bridge error: "+e,"err");}
-  busy=false; }
-function toggleWatch(){ document.getElementById("watch").checked?startWatch():stopWatch(); }
-function startWatch(){ stopWatch(); watchTimer=setInterval(()=>{if(!busy)send("step 18");},300); }
-function stopWatch(){ if(watchTimer)clearInterval(watchTimer); watchTimer=null;
-  document.getElementById("watch").checked=false; }
-(async()=>{ try{const j=await post({cmd:""}); render(j.state);}catch(e){logLine("bridge down: "+e,"err");} })();
+  busy=false;}
+async function reset(){if(watchTimer)stopWatch();busy=true;
+  WIRES.forEach(w=>S.wires[w]=true);DOORS.forEach(d=>S.doors[d.id]="closed");
+  S.spares=[];S.rdelta=0;S.spareN=0;S.breached={};logLine("> RESET");
+  try{const j=await post({reset:true});if(j.error)logLine(j.error,"err");
+    else render(j.state);}catch(e){logLine("bridge error: "+e,"err");}
+  busy=false;}
+function toggleWatch(){document.getElementById("watch").checked?startWatch():stopWatch();}
+function startWatch(){stopWatch();watchTimer=setInterval(()=>{if(!busy)send("step 18");},300);}
+function stopWatch(){if(watchTimer)clearInterval(watchTimer);watchTimer=null;
+  document.getElementById("watch").checked=false;}
+const sel=document.getElementById("secSel");
+SEC.forEach(s=>{const o=document.createElement("option");o.value=s.id;
+  o.textContent=s.id;sel.appendChild(o);});
+(async()=>{try{const j=await post({cmd:""});render(j.state);}
+  catch(e){logLine("bridge down: "+e,"err");}})();
 </script>
 </body>
 </html>
