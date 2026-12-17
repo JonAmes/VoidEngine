@@ -92,6 +92,8 @@
   <b>SPARES</b>
   <button onclick="addSpare()">+SPOOL</button>
   <span id="spares">—</span>
+  <button onclick="checkpoint('eng')">CHECKPOINT</button>
+  <button onclick="rewind('eng')">REWIND</button>
   <button class="danger" onclick="reset()">RESET SHIP</button>
 </div>
 
@@ -133,9 +135,11 @@
   <button id="taB" onclick="ttoggle('B','assist')">ASSIST B</button>
   <button id="twB" onclick="ttoggle('B','weapons')">WEAPONS B</button>
   <b>TIME</b>
-  <label style="color:#cfe3f5"><input type="checkbox" id="twatch" onchange="twatch(this.checked)"> LIVE WATCH</label>
+  <label title="watch the duel run at real speed" style="color:#cfe3f5"><input type="checkbox" id="twatch" onchange="twatch(this.checked)"> LIVE WATCH</label>
   <button onclick="tcmd('step 60')">+60</button>
   <button onclick="tcmd('step 600')">+600</button>
+  <button onclick="checkpoint('tac')">CHECKPOINT</button>
+  <button onclick="rewind('tac')">REWIND</button>
   <button class="danger" onclick="treset()">RESET DUEL</button>
 </div>
 <div class="controls" style="margin-top:8px">
@@ -338,6 +342,7 @@ async function post(b){const r=await fetch("/api/run",{method:"POST",
 let pending=null;
 function act(fn){if(busy)pending=fn;else fn();}
 async function send(cmd){cmd=(cmd||"").trim();if(!cmd)return;
+  if(!replaying&&!/^(show|hash|quit)$/.test(cmd))engHist.push(cmd);
   if(busy){pending=()=>send(cmd);return;} busy=true;
   // step chatter is silent in the log: the title-block clock is the time
   // witness (SB.7, user call); step refusals still surface as errors.
@@ -409,6 +414,7 @@ async function tacPost(b){const r=await fetch("/api/tac/run",{method:"POST",
   return await r.json();}
 async function tcmd(cmd){cmd=(cmd||"").trim();
   if(tbusy){tpending=()=>tcmd(cmd);return;} tbusy=true;
+  if(!replaying&&!/^(show|hash|quit)$/.test(cmd))tacHist.push(cmd);
   if(cmd&&!/^step\b/.test(cmd))tlog("> "+cmd,"cmd");   // SB.7 law: clock tells time
   try{const j=await tacPost({cmd});if(j.error)tlog(j.error,"err");
     else{if(cmd){  // SB.7 law: step chatter never logs - also under LIVE WATCH
@@ -426,6 +432,27 @@ function ttoggle(side,gate){tact(()=>{
   const s=TS&&TS[side];if(!s){tcmd(gate+" "+side+" on");return;}
   const on=gate==="assist"?s.assist:s.weapons;
   tcmd(gate+" "+side+" "+(on?"off":"on"));});}
+// TB.9.1 CHECKPOINT/REWIND: the page records the command list; REWIND =
+// respawn the child and replay that list. This is honest because transcript
+// determinism is a PINNED PROPERTY of both consoles (byte-identical replay
+// tests) - the engine never rewinds; the page re-lives a recording.
+let engHist=[],tacHist=[],cpEng=null,cpTac=null,replaying=false;
+function clog(kind,msg){(kind==="tac"?tlog:logLine)(msg,"evt");}
+function idle(kind){return new Promise(res=>{const iv=setInterval(()=>{
+  if(!(kind==="tac"?tbusy:busy)){clearInterval(iv);res();}},25);});}
+function checkpoint(kind){ if(kind==="tac")cpTac=[...tacHist]; else cpEng=[...engHist];
+  clog(kind,"CHECKPOINT set ("+(kind==="tac"?cpTac.length:cpEng.length)+" commands recorded)");}
+async function rewind(kind){
+  const hist=kind==="tac"?cpTac:cpEng, L=kind==="tac"?treset:reset;
+  if(!hist){clog(kind,"no checkpoint yet - press CHECKPOINT first");return;}
+  if(kind==="tac"&&twatchTimer){twatch(false);document.getElementById("twatch").checked=false;}
+  clog(kind,"> REWIND: replaying "+hist.length+" recorded commands");
+  replaying=true; await L(); await idle(kind);
+  for(const c of hist){ (kind==="tac"?tcmd:send)(c); await idle(kind); }
+  replaying=false;
+  const j=await (kind==="tac"?tacPost({cmd:"hash"}):post({cmd:"hash"}));
+  clog(kind,"rewound to checkpoint - state hash "+((j.echo||[]).join(" ")||"?"));
+}
 let twatchTimer=null;
 function twatch(on){if(twatchTimer){clearInterval(twatchTimer);twatchTimer=null;}
   if(on)twatchTimer=setInterval(()=>{if(!tbusy)tcmd("step 18");},300);}
