@@ -52,6 +52,25 @@ is a thin stdio host over it (ve_edit host shape, no UI).
 ## SB.10 — reactor slider + on/off (inserted 2026-12-17, user: "slider for the Reactor as well as an on/off button, remove the reactor buttons")
 - [ ] SB.10.1 GUI only: replace the three reactor delta buttons with a 0..170000 W setpoint slider (emits console 'reactor <inc>' computed from tracked cumulative rdelta; send on release, label live) + one REACTOR ON/OFF toggle (OFF->setpoint 0, ON->setpoint 170000 = full authored supply). Console/protocol untouched. — test: browser probe — slider to 60000 -> supply 60000 (brown-out shed visible); OFF -> supply 0 all dark; ON -> 170000 all lit; free-line 'reactor -5000' still tracked by slider — commit: —
 
+## SB.11 — console reactor re-arm bug (inserted 2026-12-17, found by SB.10 slider drive)
+Symptom: OFF -> ON -> any new delta left supply unchanged (echo claimed a
+delta the stack never carried). Root cause, two layers, both in the console's
+reactor branch (game side; core law untouched):
+  (a) full-restore path calls remove_source, which UNREGISTERS the source
+      (modifiers.h:90) - the next add_modifier hit source_unknown and was
+      ignored;
+  (b) the stack's exclusive policy REJECTS a colliding identity
+      (modifiers.cpp:78-79) - so even without (a), the 2nd+ non-restore
+      adjustment was silently dropped. Pre-existing (any two consecutive
+      non-restore 'reactor' commands), surfaced by the setpoint slider.
+- [ ] SB.11.1 fix: reactor branch swaps its modifier atomically (remove
+      source if present, re-add, add_modifier; refuse-with-reason if the
+      stack still rejects). New TEST_CASE simbox_reactor_recycle pins
+      -170000 -> +170000 (drop) -> -5000 -> +2000 -> +3000 echo sequence +
+      show witnesses. Pinned SB.2 transcript UNCHANGED (single-delta path
+      identical). — test: mutation probe (fix disabled -> 3 fails; restored
+      -> green) + full ci_local — commit: —
+
 ## Known simplifications (record 2026-12-17)
 - Air-graph edges (which sections touch, which door seals the seam) are an
   AUTHORED config table for the sample hull, not cooked-geometry-derived:
