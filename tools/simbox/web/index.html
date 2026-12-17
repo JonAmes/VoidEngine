@@ -148,7 +148,7 @@
 </div>
 <div class="controls" style="margin-top:8px">
   <input type="text" id="tcmdin" style="flex:1"
-    placeholder="tac console: man|unman|assist|weapons|step|show|hash ..."
+    placeholder="type an order, e.g. step 60  -  weapons A off  -  assist A off  -  unman A gunner"
     onkeydown="if(event.key==='Enter')tcmd(this.value)">
   <button onclick="tcmd(document.getElementById('tcmdin').value)">RUN LINE</button>
 </div>
@@ -385,6 +385,14 @@ document.querySelectorAll("#tac-pane button").forEach(b=>{
    "STEP 60":"advance the duel 60 ticks (1 second)",
    "RESET DUEL":"start the duel over from tick 0",
    "RUN LINE":"send one line to the tac console",
+   "ASSIST A":"targeting assist: ON = the fire computer holds a firing solution on B; OFF = the guns cannot lock (click to toggle)",
+   "ASSIST B":"targeting assist: ON = the fire computer holds a firing solution on you; OFF = B's guns cannot lock (click to toggle)",
+   "WEAPONS A":"weapons free: ON = your guns fire by themselves when ready; OFF = hold fire (click to toggle)",
+   "WEAPONS B":"weapons free: ON = B's guns fire by themselves when ready; OFF = B holds fire (click to toggle)",
+   "+60":"advance the duel 60 ticks (1 second)",
+   "+600":"advance the duel 600 ticks (10 seconds)",
+   "CHECKPOINT":"remember this moment; REWIND brings it back",
+   "REWIND":"go back to the last CHECKPOINT: the sim restarts and replays your recorded orders",
   }[t]||t);
   if(TIT[t])b.title=TIT[t];});
 document.getElementById("twatch").parentElement.title=
