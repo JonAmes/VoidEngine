@@ -391,6 +391,7 @@ document.getElementById("twatch").parentElement.title=
   "watch the duel run in real time (60 ticks per second); it stops itself when a ship dies";
 if(!sessionStorage.getItem("tbStart")){
   const c=document.createElement("div");
+  c.id="startcard";
   c.style.cssText="border:1px solid #ffd166;padding:8px 10px;margin-bottom:8px;font-size:12px";
   c.innerHTML="START HERE: two sheets share one console. ENGINEERING keeps the ship alive; "
     +"TACTICAL fights a duel vs a computer pilot — tick LIVE WATCH and watch the log narrate it. "
