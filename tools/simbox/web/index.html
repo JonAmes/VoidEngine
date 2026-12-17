@@ -361,6 +361,34 @@ const sel=document.getElementById("secSel");
 SEC.forEach(s=>{const o=document.createElement("option");o.value=s.id;
   o.textContent=s.id;sel.appendChild(o);});
 
+// TB.8.3: every control gets a tooltip (curated ones by id/text, the rest
+// fall back to their own label); plus a dismissible first-run card.
+const TIPS={};
+document.querySelectorAll("button,input,select,label").forEach(el=>{
+  const t=(el.textContent||el.placeholder||el.value||"").trim();
+  if(t&&!el.title)el.title=t.slice(0,80);});
+const TIT={};
+document.querySelectorAll("#tac-pane button").forEach(b=>{
+  const t=b.textContent.trim();
+  TIT[t]=({
+   "SEAT GUNNER":"put the gunner back in the turret seat (refused if the gunner is KO'd)",
+   "VACATE GUNNER":"send the turret gunner away (turret stops firing)",
+   "STEP 60":"advance the duel 60 ticks (1 second)",
+   "RESET DUEL":"start the duel over from tick 0",
+   "RUN LINE":"send one line to the tac console",
+  }[t]||t);
+  if(TIT[t])b.title=TIT[t];});
+document.getElementById("twatch").parentElement.title=
+  "watch the duel run in real time (60 ticks per second); it stops itself when a ship dies";
+if(!sessionStorage.getItem("tbStart")){
+  const c=document.createElement("div");
+  c.style.cssText="border:1px solid #ffd166;padding:8px 10px;margin-bottom:8px;font-size:12px";
+  c.innerHTML="START HERE: two sheets share one console. ENGINEERING keeps the ship alive; "
+    +"TACTICAL fights a duel vs a computer pilot — tick LIVE WATCH and watch the log narrate it. "
+    +'<button style="float:right" onclick="this.parentElement.remove();sessionStorage.setItem(\'tbStart\',1)">GOT IT</button>';
+  document.querySelector(".sheet").insertBefore(c,document.querySelector(".sheet").firstChild);
+}
+
 // ---------- TB.4 TACTICAL tab (ve_tac channel; same intent-closure guard
 // discipline as the engineering channel: never replay raw strings) ----------
 let TS=null,tbusy=false,tpending=null;
