@@ -44,3 +44,9 @@ as simbox, second TAB on the same bridge page.
 - [x] TB.6.2 QA-seat adjudication of the audit (accept/reject + change spec per item) - commit: this docs commit
 - [x] TB.6.3 developer change report (synthesized, prioritized) - commit: this docs commit
 (nothing gets implemented until the user picks from TB.6.3)
+
+## Follow-up: usability Tranche 1 (user approved 2026-12-17; per developer-change-spec.md)
+- [ ] TB.7.1 GOAL + SCORELINE (F5): headline ("B's hull hits 0 = you win — B's AI pilot fights back") + live per-side scoreline + winner banner when a hull reaches 0. — test: browser DOM probe (scoreline changes between renders; banner witness at hull 0) — commit: —
+- [ ] TB.7.2 SIM-EVENT LINES (F3+F8): renderTac diffs consecutive dashboards and logs plain-English sim events (SHIELD DOWN / IMPACT / gunner KO / OVERHEAT / WITHDREW / locked). GUI-only; derived only from state deltas. — test: browser witness one line per transition, none invented — commit: —
+- [ ] TB.7.3 LIVE WATCH + TRACER COUNT (F2A): RUN checkbox on TACTICAL (step 18 @ 300 ms, eng-tab pattern) + proj counts drawn as tick-marks on the range line, labeled "count". — test: browser: tick grows unattended; mark count == proj A + proj B — commit: —
+(no engine/console changes in this tranche; index.html + smoke only)
