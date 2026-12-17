@@ -44,6 +44,11 @@ is a thin stdio host over it (ve_edit host shape, no UI).
 ## SB.8 — repair-facet visibility  **DONE 2026-12-17** (inserted 2026-12-17, user hit: "refused: repair w_turret (no facet names the wire)")
 - [x] SB.8.1 GUI only, no law/def/test change (panel_main names ONLY w_engL/w_engR in the cooked hull): (a) annotate the power sheet with 'REPAIR PANEL: w_engL w_engR ONLY'; (b) cut wires outside that set get a '(no facet)' note; (c) clicking their open breaker logs the reason client-side instead of round-tripping a doomed repair (ground-truth refusal echoes for every OTHER case unchanged). — test: browser probe (cut w_turret -> '(no facet)' label + explanatory log, no send; w_engL cut->repair loop still round-trips and closes; refusal hygiene: spare count unchanged) — commit: see docs tick below
 
+## SB.9 — sample hull: full power-wire splice coverage (inserted 2026-12-17, user pasted the w_turret no-facet refusal)
+- [ ] SB.9.1 boxes — this commit
+- [ ] SB.9.2 authored def: panel_main gains repair.target rows w_rcs/w_sensor/w_turret (power splices all field-repairable). w_fire_ctrl DELIBERATELY stays un-named (control-signal splice; keeps the no_facet error path witnessed). Cook byte-pin in tests/cook/test_hulldef.cpp re-pinned (panel_main facets 3->6). SB.1 M3 no_facet CHECK retargeted w_turret->w_fire_ctrl + new unknown_wire CHECK (repair an uncut wire). GUI NOFACET list -> [w_fire_ctrl], note reworded. — test: ship_rig/simbox subsets green + full ci_local (facet count could touch editor-panel pins) — commit: —
+- [ ] (i) GUI: cutting w_turret and repairing with a spool closes the loop ← SB.9.2
+
 ## Known simplifications (record 2026-12-17)
 - Air-graph edges (which sections touch, which door seals the seam) are an
   AUTHORED config table for the sample hull, not cooked-geometry-derived:
