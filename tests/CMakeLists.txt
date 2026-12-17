@@ -167,6 +167,7 @@ add_executable(engine_tests
     platform/test_xr_session_states.cpp
     platform/test_xr_frame_loop_mock.cpp
     platform/test_xr_swapchain.cpp
+    platform/test_xr_layers.cpp
     gfx/test_world_canvas.cpp
     gfx/test_scene_orbit.cpp
     gfx/test_wsi_compile.cpp

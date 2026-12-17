@@ -39,7 +39,8 @@ endif()
 # platform/xr_mock/ is the Tier-3 stand-in behind the engine's own XR
 # interface (no loader, no headset in ctest). 2.8 adds the desktop window half:
 # ve_platform is the one and only GLFW consumer; gfx/ receives a VkSurfaceKHR.
-add_library(ve_platform STATIC src/version.cpp src/window.cpp src/input_adapter.cpp src/xr_presenter.cpp)
+add_library(ve_platform STATIC src/version.cpp src/window.cpp src/input_adapter.cpp
+                               src/xr_presenter.cpp src/xr_layer.cpp)
 target_include_directories(ve_platform PUBLIC include)
 # ve_glfw is PRIVATE on purpose: window.h exposes only VkSurfaceKHR + void*, so
 # nothing outside platform/ needs a GLFW include. PUBLIC here would hand every
