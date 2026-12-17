@@ -80,6 +80,35 @@ set(VOLK_STATIC_INLINE OFF)
 set(VOLK_BUILD_TESTS OFF)
 FetchContent_MakeAvailable(volk)
 
+# OpenXR-SDK headers + loader, built from source (user-approved dep, PLAN.md
+# list; decision #7). Mirrors the volk pattern. Pinned like everything else —
+# the loader's ABI is what XR hardware bring-up stands on. Only platform/xr/
+# links it (AGENTS boundary 2), and ve_xr links it PRIVATE so the headers
+# cannot leak upstream either. Test/layer/conformance targets are off; the
+# registry sources ship pre-generated, so configure needs no Python.
+FetchContent_Declare(
+    openxr
+    GIT_REPOSITORY https://github.com/KhronosGroup/OpenXR-SDK.git
+    GIT_TAG release-1.1.65
+    GIT_SHALLOW TRUE
+)
+set(BUILD_TESTS             OFF CACHE BOOL "" FORCE) # never compiled in CI
+set(BUILD_CONFORMANCE_TESTS OFF CACHE BOOL "" FORCE)
+set(BUILD_SDK_TESTS         OFF CACHE BOOL "" FORCE)
+set(BUILD_API_LAYERS        OFF CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(openxr)
+# Third-party C TU: the warning wall governs our code, never vendored deps
+# (same treatment as glfw/tracy, docs/CHEATS.md scope). DYNAMIC_LOADER keeps
+# the SDK's per-platform default: shared on Linux (ctest RPATH handles it),
+# static on Windows — no stray openxr_loader.dll to trip #38 test runs.
+if(TARGET openxr_loader)
+    if(MSVC)
+        target_compile_options(openxr_loader PRIVATE /W0)
+    else()
+        target_compile_options(openxr_loader PRIVATE -w)
+    endif()
+endif()
+
 add_subdirectory(core)
 add_subdirectory(gfx)
 add_subdirectory(platform)

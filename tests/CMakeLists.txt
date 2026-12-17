@@ -161,6 +161,7 @@ add_executable(engine_tests
     cook/test_world_empty.cpp
     cook/test_def_schema_world.cpp
     platform/test_input_adapter.cpp
+    platform/test_xr_sdk_link_smoke.cpp
     gfx/test_world_canvas.cpp
     gfx/test_scene_orbit.cpp
     gfx/test_wsi_compile.cpp
@@ -175,6 +176,10 @@ target_compile_definitions(engine_tests PRIVATE
     VE_COOK_TOOL="$<TARGET_FILE:ve_cook>")
 target_link_libraries(engine_tests PRIVATE
     ve_core ve_gfx ve_platform ve_game ve_cooklet
+    # ve_xr's include dir carries <ve/xr/sdk_probe.h>; the loader itself is
+    # linked PRIVATE inside ve_xr, so no openxr path reaches this target
+    # (boundary 2 stays compiled, not conventional).
+    ve_xr
     doctest::doctest stb_headers
 )
 # The crash suite forks a child and reads the parent's stack symbols

@@ -15,4 +15,5 @@ Anything that bends a doctrine rule gets a line here. No line = not allowed.
 | `core/src/crash.cpp` + `tests/core/test_crash.cpp` excluded on MSVC | `core/CMakeLists.txt`, `tests/CMakeLists.txt` | `sigaction`, `backtrace_symbols_fd` and `execinfo.h` are POSIX by construction, and the handler re-raises so the kernel reports the death. Stubbing it would put a handler in the log that dumps nothing — a lie, not a gap. The Windows handler is a #38 item. |
 | `VE_PRINTF_FORMAT(fmt,args)` expands to nothing on MSVC | `core/include/ve/core/log.h` | No `__attribute__` on MSVC; the bare attribute broke every `gfx/` TU on Windows. The printf format check stays exactly where a compiler can perform it. |
 | GLFW `/W0` (`-w` on GCC/Clang) | `platform/CMakeLists.txt` | Third-party C TU (fetched when no system package exists); the wall governs engine code only. |
+| OpenXR loader `/W0` (`-w` on GCC/Clang) | `CMakeLists.txt` (openxr_loader) | Third-party C TU (pinned FetchContent, approved dep); the wall governs engine code only. |
 

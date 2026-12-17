@@ -35,8 +35,9 @@ else()
 endif()
 
 # platform/ — window+input, Presenter seam (swapchain | xr), session mgmt.
-# platform/xr/ (OpenXR) and platform/xr_mock/ arrive in later phases; XR API
-# calls live ONLY here (AGENTS.md boundary 2). 2.8 adds the desktop window half:
+# XR API calls live ONLY under platform/xr/ (AGENTS.md boundary 2);
+# platform/xr_mock/ is the Tier-3 stand-in behind the engine's own XR
+# interface (no loader, no headset in ctest). 2.8 adds the desktop window half:
 # ve_platform is the one and only GLFW consumer; gfx/ receives a VkSurfaceKHR.
 add_library(ve_platform STATIC src/version.cpp src/window.cpp src/input_adapter.cpp)
 target_include_directories(ve_platform PUBLIC include)
@@ -46,4 +47,10 @@ target_include_directories(ve_platform PUBLIC include)
 # code-review convention; PRIVATE makes an accidental `#include <GLFW/glfw3.h>`
 # upstream a compile error. volk stays PUBLIC — window.h includes <volk.h>.
 target_link_libraries(ve_platform PUBLIC ve_core ve_gfx volk PRIVATE ve_glfw)
+
+# The XR half of the Presenter seam (Phase 10). ve_xr wraps the real loader;
+# ve_xr_mock replaces it in tests. Neither is consumed by gfx/game directly —
+# everything goes through the engine XR interface (10.2).
+add_subdirectory(xr)
+add_subdirectory(xr_mock)
 
