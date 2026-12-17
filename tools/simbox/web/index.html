@@ -356,7 +356,7 @@ async function send(cmd){cmd=(cmd||"").trim();if(!cmd)return;
   catch(e){logLine("bridge error: "+e,"err");}
   busy=false;
     if(pending){const p=pending;pending=null;p();}}
-async function reset(){if(watchTimer)stopWatch();busy=true;
+async function reset(){if(watchTimer)stopWatch();if(!replaying)engHist.push("reset");busy=true;
   WIRES.forEach(w=>S.wires[w]=true);DOORS.forEach(d=>S.doors[d.id]="closed");
   S.spares=[];S.rdelta=0;S.spareN=0;S.breached={};logLine("> RESET");
   try{const j=await post({reset:true});if(j.error)logLine(j.error,"err");
@@ -453,7 +453,11 @@ async function rewind(kind){
   if(kind==="tac"&&twatchTimer){twatch(false);document.getElementById("twatch").checked=false;}
   clog(kind,"> REWIND: replaying "+hist.length+" recorded commands");
   replaying=true; while((kind==="tac"?tbusy:busy))await idle(kind); await L(); await idle(kind);
-  for(const c of hist){ (kind==="tac"?tcmd:send)(c); await idle(kind); }
+  for(const c of hist){
+    if(c==="reset"){ (kind==="tac"?treset:reset)(); await idle(kind); }
+    else { (kind==="tac"?tcmd:send)(c); await idle(kind); }
+    if(kind==="tac"&&TS&&(TS.A.hull<=0||TS.B.hull<=0))break;
+  }
   replaying=false;
   const j=await (kind==="tac"?tacPost({cmd:"hash"}):post({cmd:"hash"}));
   clog(kind,"rewound to checkpoint - state hash "+((j.echo||[]).join(" ")||"?"));
@@ -461,7 +465,7 @@ async function rewind(kind){
 let twatchTimer=null;
 function twatch(on){if(twatchTimer){clearInterval(twatchTimer);twatchTimer=null;}
   if(on)twatchTimer=setInterval(()=>{if(!tbusy)tcmd("step 18");},300);}
-async function treset(){if(tbusy)return;tbusy=true;tlog("> RESET DUEL");
+async function treset(){if(tbusy)return;if(!replaying)tacHist.push("reset");tbusy=true;tlog("> RESET DUEL");
   try{const j=await tacPost({reset:true});if(j.error)tlog(j.error,"err");
     else renderTac(j.state);}catch(e){tlog("bridge error: "+e,"err");}
   tbusy=false;}
