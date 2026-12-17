@@ -1,5 +1,5 @@
 # Sidecar: tools-simbox — ship-systems sandbox driver
-Status: DONE (2026-12-17) — SB.1 27e5204, SB.2 0a563ea, SB.3 16c9a3d, SB.4 this commit; every box hash-filled
+Status: DONE (2026-12-17) — SB.1 27e5204, SB.2 0a563ea, SB.3 16c9a3d, SB.4 this commit — REOPENED same day for SB.5 (web GUI, user request) per living-doc rule
 
 Sidecar spine (tooling-editorkit precedent, #54): NOT a PLAN phase — it composes
 shipped machinery (#19 reservoirs/breach, #19e power pool, #26 wiring reach,
@@ -24,6 +24,13 @@ is a thin stdio host over it (ve_edit host shape, no UI).
 - [x] (d) the same command script run twice produces byte-identical dashboard snapshots and stats-state hashes ← SB.2
 - [x] (e) `ve_sim --script` exits 0 on the canned breach/shed/repair script (self-attesting), nonzero on injected hash mismatch ← SB.3
 - [x] (f) `tools/ci_local.sh` green with no display; README documents the tool ← SB.4
+
+## SB.5 — web GUI (inserted 2026-12-17 per AGENTS rule 3: user asked for an interactive seat)
+- [ ] SB.5.1 checklist box insertion — this commit
+- [ ] SB.5.2 `tools/simbox/web/simbox_web.py` — stdlib-only HTTP bridge keeping ONE live `ve_sim` REPL child: every browser action POSTs one console line; the bridge appends `show` + a sentinel (`__end__` -> deterministic `unknown command:` line, mutates nothing), reads until the sentinel, parses the fixed 12-line dashboard (`tick` + 4 `air` + `power` + 6 `sys`) + echo into JSON. ZERO engine/console changes: door/wire/spare GUI state derives from echoes (breach lists severed wires; cut/repaired echo the verb; doors start closed, all wires intact). — test: `web/smoke_test.py` self-attest (fresh Sim: all-lit + supply 170000 + air 100s; breach engineering severs the 5-wire row; 10 steps vent; 31 more -> atmo.low; cut w_engL -> engine_L dark after one tick; spare+repair -> lit; door_2 open + bridge breach -> midship vents; exit 0 = PASS) — commit: —
+- [ ] SB.5.3 `tools/simbox/web/index.html` — dark dashboard, no CDN/框架 deps: 4 section cards (air bar 0..100, tag badges, breach/patch), 3 door toggles (door_1 midship↔engineering, door_2 bridge↔midship, door_3 bridge↔engine_bay), power card (supply/draw, reactor delta + restore, 6 lamps), wiring card (6 chips + cut/repair, spares add), time controls (1/10/60/600 + watch auto-step), transcript log, reset (respawns the child). — test: smoke gate + curl smoke; never a ctest case (2.9 host pattern) — commit: —
+- [ ] SB.5.4 evidence + docs: `evidence/web_gui.md` (run line, exit contract, UFW one-liners tailnet+LAN), README sidecar sentence extended, smoke PASS log — commit: —
+- [ ] (g) smoke_test.py green; server boots headless and answers /api/run with parsed JSON state ← SB.5.2–SB.5.4
 
 ## Known simplifications (record 2026-12-17)
 - Air-graph edges (which sections touch, which door seals the seam) are an
