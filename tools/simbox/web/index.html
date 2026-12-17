@@ -421,8 +421,15 @@ function tacEvents(p,s){
     const ga=p[side].guns[i],gb=s[side].guns[i];
     if(gb.overheat&&!ga.overheat)e.push(side+" gun "+gb.name+" OVERHEAT \u2014 cooling");}
   return e;}
+const flashHit={A:0,B:0};
 function renderTac(st){
   for(const line of tacEvents(TSPrev,st))tlog(line,"evt");
+  // TB.8.2 impact feedback: same dashboard-delta source as the events.
+  const now=Date.now();
+  if(TSPrev)for(const side of["A","B"])
+    if(st[side].hull<TSPrev[side].hull-1e-9||st[side].shield<TSPrev[side].shield-1e-9)
+      flashHit[side]=now+350;
+  const hit=s=>flashHit[s]>now;
   TSPrev=st;TS=st;
   // TB.7.1 scoreline + goal banner (derived straight from the dashboard)
   const pc=s=>[Math.round(100*s.hull/s.hull_max),Math.max(0,Math.round(100*s.shield/s.shield_cap))];
@@ -445,6 +452,8 @@ function renderTac(st){
   g+=`<polygon points="${bx+10},112 ${bx-12},120 ${bx+10},128" fill="#ef5f7f"/>`;
   g+=svgT(ax,98,"A",  "#cfe3f5",11,"middle");
   g+=svgT(bx,98,"B","#ef5f7f",11,"middle");
+  if(hit("A"))g+=svgT(ax,146,"\u2726","#ffd166",16,"middle");
+  if(hit("B"))g+=svgT(bx,146,"\u2726","#ffd166",16,"middle");
   g+=svgT((ax+bx)/2,142,`SLANT ${st.slant.toFixed(1)} m   CLOSURE ${st.closure.toFixed(1)} m/s`,"#6f93b8",10,"middle");
   // TB.7.3 in-flight marks: the COUNT is the reported fact; spacing is layout.
   const mk=(n,from,to,col)=>{let s="";for(let i=1;i<=Math.min(n,25);i++){
@@ -459,7 +468,7 @@ function renderTac(st){
   const bar=(v,cap,col)=>`<div style="height:8px;background:#12314e;margin:2px 0"><div style="height:8px;width:${Math.max(0,Math.min(100,100*v/cap))}%;background:${col}"></div></div>`;
   const col=(s)=>{const c=s.id==="A"?"#cfe3f5":"#ef5f7f";
     const guns=s.guns.map(g=>`<div>gun ${g.name} ${g.manned?"manned":"empty"} shots=${g.shots}${g.overheat?' <span style="color:#ef5f7f">OVERHEAT</span>':""}${bar(g.heat,g.heat_limit,g.overheat?"#ef5f7f":"#ffd166")}</div>`).join("");
-    return `<div style="border:1px solid #35577a;padding:8px">
+    return `<div style="border:1px solid #35577a;padding:8px;${hit(s.id)?"background:rgba(239,95,127,.22)":""}>
       <div><b style="color:${c}">SIDE ${s.id}</b>  fsm=${s.fsm}  lock=${s.lock?"LIT":"dark"}  gunner=${s.gunner}</div>
       <div>shield ${s.shield.toFixed(1)}/${s.shield_cap.toFixed(0)}${bar(s.shield,s.shield_cap,"#6f93b8")}</div>
       <div>hull ${s.hull.toFixed(1)}/${s.hull_max.toFixed(0)}${bar(s.hull,s.hull_max,"#cfe3f5")}</div>
