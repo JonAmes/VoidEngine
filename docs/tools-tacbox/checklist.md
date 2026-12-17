@@ -52,3 +52,13 @@ Gate read-back (2026-12-17, /tmp/doctest_tb74.txt): 266 cases / 13,379,737 asser
 - [x] TB.7.3 LIVE WATCH + TRACER COUNT (F2A): RUN checkbox on TACTICAL (step 18 @ 300 ms, eng-tab pattern) + proj counts drawn as tick-marks on the range line, labeled "count". — test: tick 240->402 unattended; scope lines 21 == 1+10+10 mid-burst; auto-stop at hull 0; fixup keeps SB.7 chatter law — commit: b241360 + a2187e8
 - [x] TB.7.4 WINNABLE DUEL (found by 7.1's witness): authored asymmetry - A fights to 0.05 integrity + cooler guns (6 J/shot); B keeps 0.30. Shield REGEN (6 J/s) vs heat-throttled drip (~4 J/s) had made the duel a permanent stalemate at hull 20%. New pins: hull0_b_tick>0, A survives. — test: tac subset 4/85; ve_tac t600 B hull 0.00000/40.00000; LIVE WATCH -> YOU WIN t234 — commit: 592efb9
 (no engine/console changes in this tranche; index.html + smoke only)
+
+## Follow-up: usability Tranches 2+3 (user: "get all the issues addressed", 2026-12-17)
+- [ ] TB.8.1 LABELS (F4): seat-gunner verbs relabeled in the GUI (console verbs unchanged) + plain-word legend (slant/closure/lock/overheat). — test: DOM probe labels + legend present — commit: —
+- [ ] TB.8.2 IMPACT FLASH (F6): hull/shield bars flash + impact star on hit, driven by the state-diff engine. — test: DOM witness flash class/star during a burst — commit: —
+- [ ] TB.8.3 TOOLTIPS + START CARD (F1): title attrs on every control (count 0 -> N witnessed) + dismissible start-here card (sessionStorage). — test: DOM probe — commit: —
+- [ ] TB.9.1 CHECKPOINT/REWIND (F7): page-side record-since-checkpoint + REWIND = reset child + replay list (deterministic replay is a pinned property). Both tabs. — test: browser: rewind lands same tick + hash equality vs checkpoint hash — commit: —
+- [ ] TB.9.2 RESPONSIVE PASS (F9): touch targets >= 32 px, wrapping, fluid SVG; verify at 600 px viewport via CDP metrics override. — test: DOM probe at narrow width — commit: —
+- [ ] TB.9.3 SFX (F10): WebAudio chirps mapped to event classes; AudioContext armed on first gesture (autoplay law). — test: stubbed-AudioContext witness (osc count > 0 during duel) — commit: —
+- [ ] TB.9.4 TELEMETRY (F2B): ve_tac show gains `projs <A|B> <range>...` real projectile ranges (rig view + console line; SHOW_LINES 9 -> 11; tests re-pinned); scope draws tracers at TRUE ranges. — test: tac subset + smoke + browser probe marks == reported ranges — commit: —
+(no core/gfx edits; game/ view + console dashboard extension only; ci_local re-run at TB.9.4)
