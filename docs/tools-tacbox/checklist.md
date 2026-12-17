@@ -54,6 +54,7 @@ Gate read-back (2026-12-17, /tmp/doctest_tb74.txt): 266 cases / 13,379,737 asser
 (no engine/console changes in this tranche; index.html + smoke only)
 
 ## Follow-up: usability Tranches 2+3 (user: "get all the issues addressed", 2026-12-17)
+QA-seat close-out (2026-12-17): per-diff review of `14d68eb..HEAD` -> 7/7 PASS, OVERALL ACCEPT, zero CONCERNs; all 7 cited quotes grep-verified verbatim. Raw + adjudication: reports/qa-adjudication-tb89.md. Usability program QA-closed end to end.
 - [x] TB.8.1 LABELS (F4): seat-gunner verbs relabeled in the GUI (console verbs unchanged) + plain-word legend. — test: DOM probe: YOUR/ENEMY GUN CREW, SEAT/VACATE GUNNER x2, legend present — commit: db27770
 - [x] TB.8.2 IMPACT FLASH (F6): hull/shield bars flash + impact star on hit, driven by the state-diff engine. — test: star in scope at t165 (first pinned impact); flash class witnessed — commit: 77730dc
 - [x] TB.8.3 TOOLTIPS + START CARD (F1): title attrs on every control + dismissible start-here card (sessionStorage). — test: [title] count 38; #startcard fresh-present, gone after GOT IT, stays gone after reload — commit: 7ff0d6f + f4fa782
