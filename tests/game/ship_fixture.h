@@ -14,6 +14,7 @@
 #include <ve/cook/cook.h>
 #include <ve/core/cooked.h>
 
+#include "ve/game/sample_ship_setup.h"
 #include "ve/game/ship_systems_rig.h"
 
 #ifndef VE_SOURCE_DIR
@@ -59,51 +60,11 @@ inline ve::core::sim::loaded_hull cook_and_load(const std::string& tag) {
     return *loaded;
 }
 
-// Authored ship config shared by every case. Bands (game vocabulary —
-// core never names "atmo"): low at <= 40, empty at <= 0. Pump 1.875/s;
-// capacity 100 per section. Life support starts highest-priority (never
-// sheds in cases 1/3); case 2 overrides its seed pair to author the shed.
-inline rig_setup make_setup() {
-    using namespace ve::core;
-    using namespace ve::core::sim;
-    rig_setup s;
-    for (const char* sec : {"bridge", "midship", "engine_bay", "engineering"}) {
-        s.sections.push_back(section_air_setup{
-            sec, 100.0,
-            {{40.0, "atmo.low", band_dir::at_or_below},
-             {0.0, "atmo.empty", band_dir::at_or_below}},
-            std::string("atmo.pump.") + sec});
-        s.seed_attrs.emplace_back("atmo.pump." + std::string(sec), 1.875);
-    }
-    s.edges = {
-        {"bridge", "midship", "door_2"},
-        {"midship", "engineering", "door_1"},
-        {"bridge", "engine_bay", "door_3"},
-    };
-    s.roles = {
-        {"reactor_1", "", "", false, false, true, false, false, 0.0f},
-        {"battery_1", "", "", false, false, true, false, false, 0.0f},
-        {"seat_pilot", "", "", false, false, false, true, false, 0.0f},
-        {"engine_L", "thrust.force.engine_L", "thrust.force", true, false,
-         false, false, true, 30.0f},
-        {"engine_R", "thrust.force.engine_R", "thrust.force", true, false,
-         false, false, true, 30.0f},
-        {"rcs_wt", "thrust.force.rcs_wt", "thrust.force", true, false,
-         false, false, true, 10.0f},
-        {"sensor_scan", "sensor.fn", "", true, false,
-         false, false, true, 20.0f},
-        {"turret_dorsal", "gun.fire.turret", "", true, true,
-         false, false, true, 25.0f},
-    };
-    // Life support: attr-only pool system until a component type ships
-    // (#19e draw rides the pool; pump gating is the rig's composition).
-    s.extra_systems = {{"life_support", "power.draw.life_support",
-                        "func.life_support", "priority.life_support"}};
-    s.seed_attrs.emplace_back("power.draw.life_support", 10000.0);
-    s.seed_attrs.emplace_back("func.life_support", 1.0);
-    s.seed_attrs.emplace_back("priority.life_support", 90.0);
-    s.pump_pool_system = "life_support";
-    return s;
-}
+// Authored ship config shared by every case: now a thin call into the
+// game-side sample_ship_setup.h (SB.3 shares the SAME authored numbers, so
+// the host's replay-hash self-check speaks about the ship these pins
+// assert). Case 2 (ship_rig_shed_and_dark) overrides the life-support
+// (draw, priority) seed pair after this to author the shed path.
+inline rig_setup make_setup() { return ve::game::sample_rig_setup(); }
 
 }  // namespace ve_test::shipfixture
