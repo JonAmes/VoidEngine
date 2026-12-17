@@ -130,6 +130,17 @@ std::string tacbox_console::show() const {
     s += "slant " + fmt5(v.slant) + " closure " + fmt5(v.closure) + "\n";
     s += "proj A " + std::to_string(v.proj_a) + " B " +
          std::to_string(v.proj_b) + "\n";
+    // TB.9.4: one line per side's in-flight rounds, range-to-target each
+    // (fmt5 = the same byte-stable float contract as every other field).
+    // "-" = none in flight, so the dashboard block stays a FIXED 11 lines.
+    const auto prj = [](const char* id, const std::vector<double>& rs) {
+        std::string l = std::string("projs ") + id;
+        if (rs.empty()) l += " -";
+        for (double r : rs) l += " " + fmt5(r);
+        return l + "\n";
+    };
+    s += prj("A", v.proj_a_r);
+    s += prj("B", v.proj_b_r);
     auto side = [&](const ship_tactics_rig::side_view& sv) {
         std::string g = sv.id;
         g += std::string(" fsm=") + ai_state_name(static_cast<ai_state>(sv.fsm));

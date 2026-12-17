@@ -69,6 +69,9 @@ TEST_CASE("tacbox_script_duel") {
 
     // show renders both sides and their two guns in authored order.
     CHECK(has_line(t1, "A fsm="));
+    // TB.9.4: telemetry lines ride the fixed 11-line block ("-" = empty).
+    CHECK(has_line(t1, "projs A"));
+    CHECK(has_line(t1, "projs B"));
     CHECK(has_line(t1, "B fsm="));
     CHECK(has_line(t1, "gun fixed"));
     CHECK(has_line(t1, "gun turret"));

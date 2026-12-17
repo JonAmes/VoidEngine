@@ -124,6 +124,9 @@ public:
         std::uint64_t tick_no = 0;
         double slant = 0.0, closure = 0.0;
         std::size_t proj_a = 0, proj_b = 0;
+        // TB.9.4 telemetry: each fired round's current slant range to ITS
+        // target (read-only dashboard fact; hash does NOT mix view data).
+        std::vector<double> proj_a_r, proj_b_r;
         side_view a, b;
     };
     [[nodiscard]] view snap() const;

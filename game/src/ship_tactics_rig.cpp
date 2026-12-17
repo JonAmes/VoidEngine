@@ -319,6 +319,11 @@ ship_tactics_rig::view ship_tactics_rig::snap() const {
     v.closure = m_closure;
     v.proj_a = m_proj_a.size();
     v.proj_b = m_proj_b.size();
+    // ranges are pure reads of live projectile state vs scripted tracks
+    const double tt = static_cast<double>(m_tick) * kSim_dt;
+    const dvec3 pA = m_setup.track_a.pos(tt), pB = m_setup.track_b.pos(tt);
+    for (const auto& pr : m_proj_a) v.proj_a_r.push_back(length(pr.state.pos - pB));
+    for (const auto& pr : m_proj_b) v.proj_b_r.push_back(length(pr.state.pos - pA));
     auto fill = [&](side_view& sv, const side_state& s, const tac_side_setup& cfg) {
         sv.id = cfg.id;
         sv.fsm = static_cast<int>(s.fsm);
