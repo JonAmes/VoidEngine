@@ -47,6 +47,9 @@ public:
     // queued event, in order). Illegal ones return an error value and change
     // nothing — no state move, no event (xr_state_machine.h is the law).
     std::expected<void, std::string> script_state(ve::platform::xr_session_state next);
+    // Scripts a viewport scale copied into BOTH views at begin_frame
+    // (clamped to [0,1] at copy — the raw script stays in the session).
+    void script_viewport_scale(float scale);
     // Scripted head-pose move applied to the views of the NEXT frame
     // (10.4's predicted-pose pins ride on this).
     void script_head_move(const ve::core::math::trsd& rig_local);
@@ -90,6 +93,7 @@ private:
     // the 10.4 predicted-pose pins rely on.
     ve::core::math::trsd head_pose_{};
     ve::core::math::trsd next_head_pose_{};
+    float viewport_scale_ = 1.0f;  // raw script value; clamp happens at copy
     std::vector<mock_present_record> presented_{};
 };
 

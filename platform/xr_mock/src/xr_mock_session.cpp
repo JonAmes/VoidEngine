@@ -6,6 +6,7 @@
 #include <ve/xr_mock/xr_mock.h>
 #include <ve/platform/xr_state_machine.h>
 
+#include <algorithm>
 #include <array>
 #include <cassert>
 #include <cstdint>
@@ -70,6 +71,10 @@ std::expected<void, std::string> xr_mock_session::script_state(ve::platform::xr_
     return {};
 }
 
+void xr_mock_session::script_viewport_scale(float scale) {
+    viewport_scale_ = scale;  // stored raw; the COPY into views clamps
+}
+
 void xr_mock_session::script_head_move(const ve::core::math::trsd& rig_local) {
     next_head_pose_ = rig_local;
 }
@@ -126,6 +131,10 @@ xr_mock_session::begin_frame(const ve::platform::xr_frame_context& frame) {
         v.fov = src.fov;
         v.recommended_width = src.recommended_width;
         v.recommended_height = src.recommended_height;
+        // Viewport scale is session-scripted (runtime hint in OpenXR is per
+        // view config; one value keeps the mock honest at 10.4's granularity).
+        // Clamp at COPY: an out-of-range script can never reach gfx.
+        v.recommended_viewport_scale = std::clamp(viewport_scale_, 0.0f, 1.0f);
         views.push_back(v);
     }
     return views;

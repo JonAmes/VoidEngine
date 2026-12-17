@@ -33,6 +33,24 @@ struct xr_view {
     xr_frustum_suggestion fov{};
     std::uint32_t recommended_width = 0;
     std::uint32_t recommended_height = 0;
+    // Mirrors OpenXR XrViewConfigurationView.recommendedViewportScale: a
+    // runtime hint in [0,1] on how much of the recommendation to actually
+    // render (foveated/adaptive budgets land here, not in window math).
+    float recommended_viewport_scale = 1.0f;
 };
+
+// Pixel size a view asks for: the runtime's per-eye recommendation scaled by
+// its viewport scale — NEVER derived from a window aspect (#6 law). Half-up
+// rounding keeps equal inputs round to equal sizes for both eyes, so an
+// asymmetric pair only ever differs by what the runtime actually recommended.
+struct xr_view_target_size {
+    int width;
+    int height;
+};
+
+constexpr xr_view_target_size xr_target_size(const xr_view& v) {
+    return {static_cast<int>(v.recommended_width * v.recommended_viewport_scale + 0.5f),
+            static_cast<int>(v.recommended_height * v.recommended_viewport_scale + 0.5f)};
+}
 
 } // namespace ve::platform
