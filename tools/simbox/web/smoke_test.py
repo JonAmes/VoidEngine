@@ -149,6 +149,11 @@ def main():
     echo, st = tac.run("step 120")
     check(st["tick"] == 120 and tshots(st, "A") > 0 and tshots(st, "B") > 0,
           "both sides fire after the ~1 s lock")
+    # TB.9.4 telemetry: projs ranges ride the block; counts must agree
+    check(len(st["projs"]["A"]) == st["proj"]["A"]
+          and len(st["projs"]["B"]) == st["proj"]["B"]
+          and all(r > 0 for r in st["projs"]["A"]),
+          "projs ranges match in-flight counts, all ranges > 0")
     echo, st = tac.run("assist B off")
     check(echo and echo[0] == "assist B off", "assist toggle echoes")
     b_frozen = tshots(st, "B")

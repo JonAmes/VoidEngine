@@ -530,11 +530,18 @@ function renderTac(st){
   if(hit("B"))g+=svgT(bx,146,"\u2726","#ffd166",16,"middle");
   g+=svgT((ax+bx)/2,142,`SLANT ${st.slant.toFixed(1)} m   CLOSURE ${st.closure.toFixed(1)} m/s`,"#6f93b8",10,"middle");
   // TB.7.3 in-flight marks: the COUNT is the reported fact; spacing is layout.
-  const mk=(n,from,to,col)=>{let s="";for(let i=1;i<=Math.min(n,25);i++){
-    const x=from+(to-from)*i/(Math.min(n,25)+1);
-    s+=`<line x1="${x}" y1="${from<to?113:127}" x2="${x+(from<to?7:-7)}" y2="120" stroke="${col}" stroke-width="1.5"/>`;}
-    if(n>25)s+=svgT((from+to)/2,196,`${n} in flight`,"#6f93b8",9,"middle");return s;};
-  g+=mk(st.proj.A,ax,bx,"#ffd166")+mk(st.proj.B,bx,ax,"#ff9d6b");
+  // TB.9.4: rounds drawn at their REPORTED range (projs lines); when the
+  // bridge predates telemetry, fall back to evenly spaced count marks.
+  const scale=(bx-ax)/Math.max(st.slant,1);
+  const mk=(side,col)=>{let s="";const rs=(st.projs||{})[side],from=side==="A"?ax:bx,to=side==="A"?bx:ax;
+    if(rs){for(const r of rs.slice(0,40)){
+      const x=Math.max(ax,Math.min(bx,(side==="A"?bx:ax)-scale*r));
+      s+=`<line x1="${x}" y1="${side==="A"?113:127}" x2="${x+(side==="A"?7:-7)}" y2="120" stroke="${col}" stroke-width="1.5"/>`;}}
+    else for(let i=1;i<=Math.min(st.proj[side],25);i++){
+      const x=from+(to-from)*i/(Math.min(st.proj[side],25)+1);
+      s+=`<line x1="${x}" y1="${side==="A"?113:127}" x2="${x+(side==="A"?7:-7)}" y2="120" stroke="${col}" stroke-width="1.5"/>`;}
+    return s;};
+  g+=mk("A","#ffd166")+mk("B","#ff9d6b");
   g+=svgT(ax,168,`A fsm=${st.A.fsm}  in-flight ${st.proj.A}`,"#cfe3f5");
   g+=svgT(bx,168,`B fsm=${st.B.fsm}  in-flight ${st.proj.B}`,"#ef5f7f",10,"end");
   g+=svgT(1180,226,`tick ${st.tick}  VE-TB-001  TACTICAL SHEET`,"#6f93b8",9,"end");

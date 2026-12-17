@@ -50,6 +50,7 @@ TAC_SIDE_RE = re.compile(
     r"^([AB]) fsm=(\w+) lock=(lit|dark) weapons=(on|off) assist=(on|off) "
     r"shield=([-\d.]+)/([-\d.]+) hull=([-\d.]+)/([-\d.]+) "
     r"gunner=(manned|empty|ko)$")
+TAC_PROJS_RE = re.compile(r"^projs (A|B) (.+)$")
 TAC_GUN_RE = re.compile(
     r"^  gun (\w+) (manned|empty) shots=(\d+) heat=([-\d.]+)/([-\d.]+)"
     r"( OVERHEAT)?$")
@@ -157,15 +158,15 @@ class Sim:
 
 
 class Tac(Sim):
-    """TB.4: the ve_tac child (same REPL protocol, 9-line dashboard)."""
+    """TB.4/TB.9.4: ve_tac child (same REPL protocol, 11-line dashboard)."""
 
-    show_lines = 9
+    show_lines = 11
     name = "ve_tac"
 
     @staticmethod
     def _parse(block):
         st = {"tick": None, "slant": None, "closure": None, "proj": {},
-              "A": None, "B": None}
+              "projs": {"A": [], "B": []}, "A": None, "B": None}
         for ln in block:
             m = TAC_TICK_RE.match(ln)
             if m:
@@ -177,6 +178,12 @@ class Tac(Sim):
             m = TAC_PROJ_RE.match(ln)
             if m:
                 st["proj"] = {"A": int(m.group(1)), "B": int(m.group(2))}
+                continue
+            m = TAC_PROJS_RE.match(ln)
+            if m:
+                rest = m.group(2)
+                st["projs"][m.group(1)] = (
+                    [] if rest == "-" else [float(x) for x in rest.split()])
                 continue
             m = TAC_SIDE_RE.match(ln)
             if m:
