@@ -41,8 +41,8 @@ is a thin stdio host over it (ve_edit host shape, no UI).
 ## SB.7 — log hygiene tweak  **DONE 2026-12-17** (inserted 2026-12-17, user: "Remove step messages, we have a ships clock")
 - [x] SB.7.1 GUI only: suppress step chatter in the event log (the '> step N' echo for step-verb commands and any 'stepped N -> tick M' console echo); clock in the title block is the time witness. Console/bridge/tests UNTOUCHED. REV 003->004. — test: browser probe — after +60 and a watch burst, log contains no step lines and clock advanced — commit: see docs tick below
 
-## SB.8 — repair-facet visibility (inserted 2026-12-17, user hit: "refused: repair w_turret (no facet names the wire)")
-- [ ] SB.8.1 GUI only, no law/def/test change (panel_main names ONLY w_engL/w_engR in the cooked hull): (a) annotate the power sheet with 'REPAIR PANEL: w_engL w_engR ONLY'; (b) cut wires outside that set get a '(no facet)' note; (c) clicking their open breaker logs the reason client-side instead of round-tripping a doomed repair (ground-truth refusal echoes for every OTHER case unchanged). — test: browser probe (cut w_turret -> '(no facet)' label + explanatory log, no send; w_engL cut->repair loop still round-trips and closes; refusal hygiene: spare count unchanged) — commit: —
+## SB.8 — repair-facet visibility  **DONE 2026-12-17** (inserted 2026-12-17, user hit: "refused: repair w_turret (no facet names the wire)")
+- [x] SB.8.1 GUI only, no law/def/test change (panel_main names ONLY w_engL/w_engR in the cooked hull): (a) annotate the power sheet with 'REPAIR PANEL: w_engL w_engR ONLY'; (b) cut wires outside that set get a '(no facet)' note; (c) clicking their open breaker logs the reason client-side instead of round-tripping a doomed repair (ground-truth refusal echoes for every OTHER case unchanged). — test: browser probe (cut w_turret -> '(no facet)' label + explanatory log, no send; w_engL cut->repair loop still round-trips and closes; refusal hygiene: spare count unchanged) — commit: see docs tick below
 
 ## Known simplifications (record 2026-12-17)
 - Air-graph edges (which sections touch, which door seals the seam) are an
