@@ -129,6 +129,7 @@
   <button id="taB" onclick="ttoggle('B','assist')">ASSIST B</button>
   <button id="twB" onclick="ttoggle('B','weapons')">WEAPONS B</button>
   <b>TIME</b>
+  <label style="color:#cfe3f5"><input type="checkbox" id="twatch" onchange="twatch(this.checked)"> LIVE WATCH</label>
   <button onclick="tcmd('step 60')">+60</button>
   <button onclick="tcmd('step 600')">+600</button>
   <button class="danger" onclick="treset()">RESET DUEL</button>
@@ -300,7 +301,7 @@ function render(st){
   g+=T(810,692,"SHEET VE-SB-001  GA + POWER",C.dim,9,"start");
   g+=T(810,730,"SHIP CLOCK",C.dim,8,"start");
   g+=T(810,748,"t"+st.tick,C.wire,15,"start");
-  g+=T(990,692,"REV 011  2026-12-17",C.dim,9,"start");
+  g+=T(990,692,"REV 012  2026-12-17",C.dim,9,"start");
   g+=T(990,730,"SCALE",C.dim,8,"start");
   g+=T(990,748,"NTS",C.line,11,"start");
   document.getElementById("drawing").outerHTML='<g id="drawing">'+g+'</g>';
@@ -390,6 +391,9 @@ function ttoggle(side,gate){tact(()=>{
   const s=TS&&TS[side];if(!s){tcmd(gate+" "+side+" on");return;}
   const on=gate==="assist"?s.assist:s.weapons;
   tcmd(gate+" "+side+" "+(on?"off":"on"));});}
+let twatchTimer=null;
+function twatch(on){if(twatchTimer){clearInterval(twatchTimer);twatchTimer=null;}
+  if(on)twatchTimer=setInterval(()=>{if(!tbusy)tcmd("step 18");},300);}
 async function treset(){if(tbusy)return;tbusy=true;tlog("> RESET DUEL");
   try{const j=await tacPost({reset:true});if(j.error)tlog(j.error,"err");
     else renderTac(j.state);}catch(e){tlog("bridge error: "+e,"err");}
@@ -424,6 +428,8 @@ function renderTac(st){
   else if(st.B.fsm==="withdraw")win="B is breaking off \u2014 finish it";
   else if(st.A.fsm==="withdraw")win="your pilot is breaking off";
   document.getElementById("tacwinner").textContent=win;
+  if((st.A.hull<=0||st.B.hull<=0)&&twatchTimer){twatch(false);
+    document.getElementById("twatch").checked=false;}
   // scope: own ship A fixed left, hostile B at the reported slant range
   const ax=120,span=940,px=Math.min(span,Math.max(0,st.slant*1.05)),bx=ax+px;
   let g="";
@@ -433,6 +439,12 @@ function renderTac(st){
   g+=svgT(ax,98,"A",  "#cfe3f5",11,"middle");
   g+=svgT(bx,98,"B","#ef5f7f",11,"middle");
   g+=svgT((ax+bx)/2,142,`SLANT ${st.slant.toFixed(1)} m   CLOSURE ${st.closure.toFixed(1)} m/s`,"#6f93b8",10,"middle");
+  // TB.7.3 in-flight marks: the COUNT is the reported fact; spacing is layout.
+  const mk=(n,from,to,col)=>{let s="";for(let i=1;i<=Math.min(n,25);i++){
+    const x=from+(to-from)*i/(Math.min(n,25)+1);
+    s+=`<line x1="${x}" y1="${from<to?113:127}" x2="${x+(from<to?7:-7)}" y2="120" stroke="${col}" stroke-width="1.5"/>`;}
+    if(n>25)s+=svgT((from+to)/2,196,`${n} in flight`,"#6f93b8",9,"middle");return s;};
+  g+=mk(st.proj.A,ax,bx,"#ffd166")+mk(st.proj.B,bx,ax,"#ff9d6b");
   g+=svgT(ax,168,`A fsm=${st.A.fsm}  in-flight ${st.proj.A}`,"#cfe3f5");
   g+=svgT(bx,168,`B fsm=${st.B.fsm}  in-flight ${st.proj.B}`,"#ef5f7f",10,"end");
   g+=svgT(1180,226,`tick ${st.tick}  VE-TB-001  TACTICAL SHEET`,"#6f93b8",9,"end");
