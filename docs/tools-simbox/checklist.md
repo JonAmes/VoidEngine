@@ -38,6 +38,9 @@ is a thin stdio host over it (ve_edit host shape, no UI).
 - [x] SB.6.3 evidence `evidence/web_gui.md` extended + checklist closed — commit: (this docs commit)
 - [x] (h) drawing renders and drives the full loop (breach/door/breaker/step/reactor-shed/repair/reset) from the browser ← SB.6.2
 
+## SB.7 — log hygiene tweak (inserted 2026-12-17, user: "Remove step messages, we have a ships clock")
+- [ ] SB.7.1 GUI only: suppress step chatter in the event log (the '> step N' echo for step-verb commands and any 'stepped N -> tick M' console echo); clock in the title block is the time witness. Console/bridge/tests UNTOUCHED. REV 003->004. — test: browser probe — after +60 and a watch burst, log contains no step lines and clock advanced — commit: —
+
 ## Known simplifications (record 2026-12-17)
 - Air-graph edges (which sections touch, which door seals the seam) are an
   AUTHORED config table for the sample hull, not cooked-geometry-derived:
