@@ -145,21 +145,43 @@ simbox_console::result simbox_console::exec_line(std::string_view line) {
         if (m_reactor_delta == 0.0f) {
             // Full restore: a zero flat_add is not a legal modifier (the
             // stack rejects it), and leaving the old one in place would
-            // silently keep the damaged supply. Drop the source's modifiers
-            // (the source id stays registered for later commands).
+            // silently keep the damaged supply. Drop the source ENTIRELY:
+            // remove_source unregisters it (modifiers.h:90 "drops its
+            // modifiers with it") - the next non-zero delta re-adds it
+            // below. (SB.11: the OFF->ON->again-damage cycle was silently
+            // losing the modifier because this path used to assume the id
+            // stayed registered.)
             m_rig.mods().remove_source(m_reactor_source);
             return {"reactor delta 0.00000 -> supply " +
                         fmt5(m_rig.derived(m_rig.setup().supply_attr)
                                  .value_or(0.0f)),
                     false};
         }
+        // Re-arm after a full restore (remove_source unregistered us) and
+        // swap out our previous modifier: the stack's exclusive policy
+        // REJECTS a colliding identity (core/src/modifiers.cpp:78) and
+        // pre-fix the console ignored that, so the 2nd+ non-restore
+        // adjustment silently did nothing (SB.11, web-seat slider law
+        // bug). Remove-then-add keeps a single source slot: id order is
+        // deterministic (single console source, ordered containers).
+        if (m_rig.mods().has_source(m_reactor_source))
+            m_rig.mods().remove_source(m_reactor_source);
+        m_rig.mods().add_source(m_reactor_source);
         ve::core::modifier_desc md{};
         md.target_attr = m_rig.setup().supply_attr;
         md.stack_id = "simbox.reactor";
         md.op = ve::core::mod_op::flat_add;
         md.value = m_reactor_delta;
         md.policy = ve::core::stack_policy::exclusive;
-        m_rig.mods().add_modifier(m_reactor_source, md);
+        const auto res = m_rig.mods().add_modifier(m_reactor_source, md);
+        if (res != ve::core::mod_add_result::added &&
+            res != ve::core::mod_add_result::replaced &&
+            res != ve::core::mod_add_result::refreshed) {
+            // Stack refused (never seen with exclusive policy, but the
+            // echo must never claim a delta the stack does not carry).
+            m_reactor_delta -= d;
+            return {"refused: reactor stack rejected the delta", false};
+        }
         return {"reactor delta " + fmt5(m_reactor_delta) + " -> supply " +
                     fmt5(m_rig.derived(m_rig.setup().supply_attr)
                              .value_or(0.0f)),

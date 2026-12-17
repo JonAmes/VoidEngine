@@ -140,3 +140,33 @@ TEST_CASE("simbox_script_breach_run") {
     for (char ch : hA) CHECK(is_hexdig(ch));
     CHECK(tail.substr(nl2 + 1).empty());  // quit stops the script
 }
+
+// SB.11 (2026-12-17): reactor OFF -> full ON -> damage again. The full
+// restore path calls remove_source, which UNREGISTERS the source
+// (modifiers.h:90 "drops its modifiers with it"); add_modifier on an
+// unregistered source is a silent false. Before the fix the second
+// activation echoed a stale supply while changing nothing (user caught it
+// via the web seat's ON/OFF toggle). Re-arm before re-applying.
+TEST_CASE("simbox_reactor_recycle") {
+    auto hull = cook_and_load("recycle");
+    auto r = ship_systems_rig::create(hull, make_setup());
+    REQUIRE_MESSAGE(r.has_value(), r.error());
+    simbox_console con(*r);
+    CHECK(con.exec_line("reactor -170000").out ==
+          "reactor delta -170000.00000 -> supply 0.00000");
+    CHECK(con.exec_line("reactor 170000").out ==
+          "reactor delta 0.00000 -> supply 170000.00000");   // source dropped
+    CHECK(con.exec_line("reactor -5000").out ==
+          "reactor delta -5000.00000 -> supply 165000.00000");  // must re-arm
+    CHECK(con.exec_line("reactor 2000").out ==
+          "reactor delta -3000.00000 -> supply 167000.00000");  // cumulative
+    CHECK(con.exec_line("reactor 3000").out ==
+          "reactor delta 0.00000 -> supply 170000.00000");    // clean again
+    CHECK(con.exec_line("step 1").out == "stepped 1 -> tick 1");
+    // Supply law witness without string math: pool draw is unchanged and
+    // everything is lit at full supply after the recycle.
+    const auto dash = con.exec_line("show").out;
+    CHECK(dash.find("power supply=170000.00000 draw=67300.00000") !=
+          std::string::npos);
+    CHECK(dash.find("sys engine_L lit") != std::string::npos);
+}
