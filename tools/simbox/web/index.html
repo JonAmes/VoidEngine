@@ -367,7 +367,7 @@ function tab(t){
   if(t==="tac"&&!TS)tcmd("");
 }
 function tlog(s,cls){const d=document.createElement("div");d.textContent=s;
-  if(cls)d.style.color=cls==="err"?"#ef5f7f":(cls==="cmd"?"#6f93b8":"");
+  if(cls)d.style.color=cls==="err"?"#ef5f7f":(cls==="cmd"?"#6f93b8":(cls==="evt"?"#ffd166":""));
   const L=document.getElementById("taclog");L.appendChild(d);
   while(L.children.length>25)L.removeChild(L.firstChild);
   L.scrollTop=L.scrollHeight;}
@@ -395,7 +395,24 @@ async function treset(){if(tbusy)return;tbusy=true;tlog("> RESET DUEL");
     else renderTac(j.state);}catch(e){tlog("bridge error: "+e,"err");}
   tbusy=false;}
 function svgT(x,y,s,fill,size,anchor){return `<text x="${x}" y="${y}" fill="${fill}" font-size="${size||10}" text-anchor="${anchor||"start"}">${s}</text>`;}
-function renderTac(st){TS=st;
+let TSPrev=null;
+function tacEvents(p,s){
+  // TB.7.2: plain-English sim events, derived ONLY from dashboard deltas
+  // between consecutive dashboards. No invented state, no console changes.
+  if(!p)return[]; const e=[];
+  for(const side of["A","B"]){const a=p[side],b=s[side];
+    if(a.shield>0&&b.shield<=0)e.push(side+" SHIELD DOWN");
+    if(b.hull<a.hull-1e-9)e.push("IMPACT on "+side+" \u2014 hull "+Math.max(0,Math.round(100*b.hull/b.hull_max))+"% left");
+    if(a.gunner!=="ko"&&b.gunner==="ko")e.push(side+" gunner KO \u2014 turret silenced");
+    if(a.fsm!==b.fsm)e.push(side+" pilot: "+b.fsm.toUpperCase());
+    if(b.lock&&!a.lock)e.push(side+" LOCKED ON");}
+  for(const side of["A","B"])for(let i=0;i<s[side].guns.length;i++){
+    const ga=p[side].guns[i],gb=s[side].guns[i];
+    if(gb.overheat&&!ga.overheat)e.push(side+" gun "+gb.name+" OVERHEAT \u2014 cooling");}
+  return e;}
+function renderTac(st){
+  for(const line of tacEvents(TSPrev,st))tlog(line,"evt");
+  TSPrev=st;TS=st;
   // TB.7.1 scoreline + goal banner (derived straight from the dashboard)
   const pc=s=>[Math.round(100*s.hull/s.hull_max),Math.max(0,Math.round(100*s.shield/s.shield_cap))];
   const [ah,ash]=pc(st.A),[bh,bsh]=pc(st.B);
