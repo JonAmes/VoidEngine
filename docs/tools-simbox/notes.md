@@ -50,6 +50,31 @@ Findings worth keeping from building the sidecar. (Checklist: `checklist.md`.)
    test-scoped synthetic facet row on the loaded hull (seat_pilot names
    w_engL only, berth_1 names w_engR): M3 then caught in 1 assertion.
 
+## SB.2 console findings (2026-12-17)
+
+7. **A zero-value flat_add is not a legal modifier** — `ModifierStack`
+   rejects it. The reactor restore path therefore DROPS the source's
+   modifiers (`remove_source`) at cumulative delta 0; leaving the old one
+   in place silently keeps a damaged supply (mutation C2, 4 assertions).
+
+8. **Net-dark zeroes draws too, not just functions.** After the two-tier
+   breach severs the section's wire row, the powered systems'
+   `power.draw.<instance>` attrs read 0 through the net — the pool sees
+   only life support's authored draw. Oversubscription arithmetic must be
+   computed on NET-surviving draws, not the authored table (predicted
+   17300, real 10000; the pinned transcript caught it).
+
+9. **Console transcript = one byte-pinned string.** The whole 43-tick
+   session (echoes + five dashboards + refusals + two hash lines) is
+   asserted equal to a hand-written expectation, and run twice. This
+   catches format drift, ordering drift (C5), double-newline (C1), and
+   refusal-text drift (C7) that per-line CHECKs would miss.
+
+10. **Single-separator law:** `show()` ends its block with '\n'; the
+    script runner appends one only when output doesn't already end in
+    '\n'. (Mutation C1: 9 assertions — the transcript layout is load-
+    bearing for the byte pin.)
+
 ## Composition decisions made here (PLAN #19e "later composition")
 
 - Life-support attrs are keyed per SECTION (`atmo.pump.<section>`,

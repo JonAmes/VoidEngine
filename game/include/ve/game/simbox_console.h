@@ -1,10 +1,15 @@
 #pragma once
 // simbox_console — line-per-command script console over a ship_systems_rig.
 // Sidecar tools-simbox SB.2: this is where the systems GAMEPLAY LOOPS become
-// pokable, not just asserted. Doctrine (panel precedent #16): the console is
-// a PURE function of the injected rig — no file IO, no cooklet, no clock.
-// A script run is fully determined by its lines, which is what makes SB.3's
-// replay-hash self-check and byte-identical double-run pins possible.
+// pokable, not just asserted. Doctrine (panel precedent #16): the console
+// reads NOTHING outside the injected rig — no file IO, no cooklet, no clock,
+// no extra state of its own. It mutates the rig by design (that is the whole
+// point of the verbs); what is PURE is the transcript: given the same rig
+// baseline + the same script, the output bytes and the resulting rig state
+// are identical, which is what makes SB.3's replay-hash self-check and the
+// byte-identical double-run pins possible. (QA seat flagged the earlier
+// "pure function of the rig" phrasing as ambiguous — this is the precise
+// claim.)
 //
 // Command set (one per line; unknown tokens refuse with a reason, state
 // unchanged — rig-side refusals already carry their own reasons):
