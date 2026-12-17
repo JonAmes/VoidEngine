@@ -44,6 +44,12 @@
 </head>
 <body>
 <div class="sheet">
+<div style="display:flex;gap:10px;margin:0 0 8px">
+  <button id="tab-eng" onclick="tab('eng')" style="border:1px solid #35577a;padding:4px 14px">ENGINEERING</button>
+  <button id="tab-tac" onclick="tab('tac')" style="border:1px solid #35577a;padding:4px 14px">TACTICAL</button>
+  <span style="margin-left:auto;font-size:10px">TB.4 — tactical duel seat (ve_tac console)</span>
+</div>
+<div id="eng-pane">
 <svg id="draw" viewBox="0 0 1200 780" font-family="ui-monospace,Consolas,monospace">
 <defs>
   <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
@@ -96,7 +102,40 @@
   <button onclick="send(document.getElementById('cmdin').value)">RUN LINE</button>
 </div>
 <div id="log"></div>
+</div><!-- eng-pane -->
+
+<div id="tac-pane" style="display:none">
+<svg id="tacscope" viewBox="0 0 1200 240" font-family="ui-monospace,Consolas,monospace">
+<defs><pattern id="grid2" width="20" height="20" patternUnits="userSpaceOnUse">
+<path d="M20 0H0V20" fill="none" stroke="#12314e" stroke-width="0.6"/></pattern></defs>
+<rect x="0" y="0" width="1200" height="240" fill="url(#grid2)"/>
+<g id="tacdraw"></g>
+</svg>
+<div id="tacgauges" style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:10px"></div>
+<div class="controls" style="margin-top:10px">
+  <b>GATES A</b>
+  <button onclick="tgate('A','man')">MAN A</button>
+  <button onclick="tgate('A','unman')">UNMAN A</button>
+  <button id="taA" onclick="ttoggle('A','assist')">ASSIST A</button>
+  <button id="twA" onclick="ttoggle('A','weapons')">WEAPONS A</button>
+  <b>GATES B</b>
+  <button onclick="tgate('B','man')">MAN B</button>
+  <button onclick="tgate('B','unman')">UNMAN B</button>
+  <button id="taB" onclick="ttoggle('B','assist')">ASSIST B</button>
+  <button id="twB" onclick="ttoggle('B','weapons')">WEAPONS B</button>
+  <b>TIME</b>
+  <button onclick="tcmd('step 60')">+60</button>
+  <button onclick="tcmd('step 600')">+600</button>
+  <button class="danger" onclick="treset()">RESET DUEL</button>
 </div>
+<div class="controls" style="margin-top:8px">
+  <input type="text" id="tcmdin" style="flex:1"
+    placeholder="tac console: man|unman|assist|weapons|step|show|hash ..."
+    onkeydown="if(event.key==='Enter')tcmd(this.value)">
+  <button onclick="tcmd(document.getElementById('tcmdin').value)">RUN LINE</button>
+</div>
+<div id="taclog" style="margin-top:8px"></div>
+</div><!-- tac-pane -->
 
 <script>
 const C={paper:"#0a2036",line:"#b8d4ee",dim:"#6f93b8",hot:"#ffd166",
@@ -256,7 +295,7 @@ function render(st){
   g+=T(810,692,"SHEET VE-SB-001  GA + POWER",C.dim,9,"start");
   g+=T(810,730,"SHIP CLOCK",C.dim,8,"start");
   g+=T(810,748,"t"+st.tick,C.wire,15,"start");
-  g+=T(990,692,"REV 009  2026-12-17",C.dim,9,"start");
+  g+=T(990,692,"REV 010  2026-12-17",C.dim,9,"start");
   g+=T(990,730,"SCALE",C.dim,8,"start");
   g+=T(990,748,"NTS",C.line,11,"start");
   document.getElementById("drawing").outerHTML='<g id="drawing">'+g+'</g>';
@@ -311,6 +350,73 @@ function stopWatch(){if(watchTimer)clearInterval(watchTimer);watchTimer=null;
 const sel=document.getElementById("secSel");
 SEC.forEach(s=>{const o=document.createElement("option");o.value=s.id;
   o.textContent=s.id;sel.appendChild(o);});
+
+// ---------- TB.4 TACTICAL tab (ve_tac channel; same intent-closure guard
+// discipline as the engineering channel: never replay raw strings) ----------
+let TS=null,tbusy=false,tpending=null;
+function tab(t){
+  document.getElementById("eng-pane").style.display=t==="eng"?"":"none";
+  document.getElementById("tac-pane").style.display=t==="tac"?"":"none";
+  document.getElementById("tab-eng").style.background=t==="eng"?"#1c3d5f":"";
+  document.getElementById("tab-tac").style.background=t==="tac"?"#1c3d5f":"";
+  if(t==="tac"&&!TS)tcmd("");
+}
+function tlog(s,cls){const d=document.createElement("div");d.textContent=s;
+  if(cls)d.style.color=cls==="err"?"#ef5f7f":(cls==="cmd"?"#6f93b8":"");
+  const L=document.getElementById("taclog");L.appendChild(d);
+  while(L.children.length>25)L.removeChild(L.firstChild);
+  L.scrollTop=L.scrollHeight;}
+async function tacPost(b){const r=await fetch("/api/tac/run",{method:"POST",
+  headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});
+  return await r.json();}
+async function tcmd(cmd){cmd=(cmd||"").trim();
+  if(tbusy){tpending=()=>tcmd(cmd);return;} tbusy=true;
+  if(cmd&&!/^step\b/.test(cmd))tlog("> "+cmd,"cmd");   // SB.7 law: clock tells time
+  try{const j=await tacPost({cmd});if(j.error)tlog(j.error,"err");
+    else{if(cmd)tlog(j.echo.join("\n"));renderTac(j.state);}}
+  catch(e){tlog("bridge error: "+e,"err");}
+  tbusy=false; if(tpending){const p=tpending;tpending=null;p();}}
+function tact(fn){if(tbusy)tpending=fn;else fn();}
+function tgate(side,verb){tact(()=>{
+  const s=TS&&TS[side];
+  if(verb==="unman"&&s&&s.gunner!=="manned"){tlog(side+" gunner: "+s.gunner+" - nothing to unman");return;}
+  tcmd(verb+" "+side);});}
+function ttoggle(side,gate){tact(()=>{
+  const s=TS&&TS[side];if(!s){tcmd(gate+" "+side+" on");return;}
+  const on=gate==="assist"?s.assist:s.weapons;
+  tcmd(gate+" "+side+" "+(on?"off":"on"));});}
+async function treset(){if(tbusy)return;tbusy=true;tlog("> RESET DUEL");
+  try{const j=await tacPost({reset:true});if(j.error)tlog(j.error,"err");
+    else renderTac(j.state);}catch(e){tlog("bridge error: "+e,"err");}
+  tbusy=false;}
+function svgT(x,y,s,fill,size,anchor){return `<text x="${x}" y="${y}" fill="${fill}" font-size="${size||10}" text-anchor="${anchor||"start"}">${s}</text>`;}
+function renderTac(st){TS=st;
+  // scope: own ship A fixed left, hostile B at the reported slant range
+  const ax=120,span=940,px=Math.min(span,Math.max(0,st.slant*1.05)),bx=ax+px;
+  let g="";
+  g+=`<line x1="${ax}" y1="120" x2="${bx}" y2="120" stroke="#b8d4ee" stroke-width="1"/>`;
+  g+=`<polygon points="${ax-10},112 ${ax+12},120 ${ax-10},128" fill="#cfe3f5"/>`;
+  g+=`<polygon points="${bx+10},112 ${bx-12},120 ${bx+10},128" fill="#ef5f7f"/>`;
+  g+=svgT(ax,98,"A",  "#cfe3f5",11,"middle");
+  g+=svgT(bx,98,"B","#ef5f7f",11,"middle");
+  g+=svgT((ax+bx)/2,142,`SLANT ${st.slant.toFixed(1)} m   CLOSURE ${st.closure.toFixed(1)} m/s`,"#6f93b8",10,"middle");
+  g+=svgT(ax,168,`A fsm=${st.A.fsm}  in-flight ${st.proj.A}`,"#cfe3f5");
+  g+=svgT(bx,168,`B fsm=${st.B.fsm}  in-flight ${st.proj.B}`,"#ef5f7f",10,"end");
+  g+=svgT(1180,226,`tick ${st.tick}  VE-TB-001  TACTICAL SHEET`,"#6f93b8",9,"end");
+  document.getElementById("tacdraw").innerHTML=g;
+  const bar=(v,cap,col)=>`<div style="height:8px;background:#12314e;margin:2px 0"><div style="height:8px;width:${Math.max(0,Math.min(100,100*v/cap))}%;background:${col}"></div></div>`;
+  const col=(s)=>{const c=s.id==="A"?"#cfe3f5":"#ef5f7f";
+    const guns=s.guns.map(g=>`<div>gun ${g.name} ${g.manned?"manned":"empty"} shots=${g.shots}${g.overheat?' <span style="color:#ef5f7f">OVERHEAT</span>':""}${bar(g.heat,g.heat_limit,g.overheat?"#ef5f7f":"#ffd166")}</div>`).join("");
+    return `<div style="border:1px solid #35577a;padding:8px">
+      <div><b style="color:${c}">SIDE ${s.id}</b>  fsm=${s.fsm}  lock=${s.lock?"LIT":"dark"}  gunner=${s.gunner}</div>
+      <div>shield ${s.shield.toFixed(1)}/${s.shield_cap.toFixed(0)}${bar(s.shield,s.shield_cap,"#6f93b8")}</div>
+      <div>hull ${s.hull.toFixed(1)}/${s.hull_max.toFixed(0)}${bar(s.hull,s.hull_max,"#cfe3f5")}</div>
+      <div style="margin-top:6px">${guns}</div></div>`;};
+  document.getElementById("tacgauges").innerHTML=col(st.A)+col(st.B);
+  for(const s of["A","B"]){
+    document.getElementById("ta"+s).textContent="ASSIST "+s+(st[s].assist?" ON":" OFF");
+    document.getElementById("tw"+s).textContent="WEAPONS "+s+(st[s].weapons?" ON":" OFF");}
+}
 (async()=>{try{const j=await post({cmd:""});render(j.state);}
   catch(e){logLine("bridge down: "+e,"err");}})();
 </script>

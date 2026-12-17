@@ -119,6 +119,47 @@ def main():
     check(st["tick"] == 0 and all(s["lit"] for s in st["systems"]),
           "reset respawns a fresh ship")
 
+    # ---- TB.4: the TACTICAL channel rides the same bridge class ----
+    from simbox_web import Tac
+    tacbin = os.environ.get("VE_TAC_BIN") or os.path.abspath(
+        os.path.join(os.path.dirname(__file__), "..", "..", "..",
+                     "build", "tools", "tacbox", "ve_tac"))
+    try:
+        tac = Tac(tacbin)
+    except SimError as e:
+        print("cannot spawn ve_tac: %s (%s)" % (e, tacbin))
+        return 2
+
+    def tshots(st, side):
+        return sum(g["shots"] for g in st[side]["guns"])
+
+    echo, st = tac.run("")
+    check(st["tick"] == 0 and st["A"]["assist"] and st["B"]["gunner"] == "manned",
+          "fresh duel: tick 0, assists on, gunners manned")
+    # Seat verbs first, on the clean fresh duel: mid-duel a KO can drop
+    # the seat and shadow these echoes (same lesson as the C++ gate pins).
+    echo, st = tac.run("unman B")
+    check(echo and echo[0] == "unman B" and st["B"]["gunner"] == "empty",
+          "unman B empties the turret seat")
+    echo, st = tac.run("man Z")
+    check(echo and echo[0].startswith("refused:"), "invalid side refused")
+    echo, st = tac.run("man B")
+    check(echo and echo[0] == "man B" and st["B"]["gunner"] == "manned",
+          "man B re-seats the gunner")
+    echo, st = tac.run("step 120")
+    check(st["tick"] == 120 and tshots(st, "A") > 0 and tshots(st, "B") > 0,
+          "both sides fire after the ~1 s lock")
+    echo, st = tac.run("assist B off")
+    check(echo and echo[0] == "assist B off", "assist toggle echoes")
+    b_frozen = tshots(st, "B")
+    _, st = tac.run("step 420")
+    check(tshots(st, "B") == b_frozen and tshots(st, "A") > 0,
+          "assist B off freezes B's shots while A keeps firing")
+    _, st = tac.reset()
+    check(st["tick"] == 0 and tshots(st, "B") == 0,
+          "reset respawns a fresh duel")
+    tac.p.kill()
+
     print("SMOKE %s (%d fails)" % ("PASS" if fails == 0 else "FAIL", fails))
     return 0 if fails == 0 else 1
 

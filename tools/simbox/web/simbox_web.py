@@ -38,13 +38,34 @@ POW_RE = re.compile(r"^power supply=([-\d.]+) draw=([-\d.]+)$")
 TICK_RE = re.compile(r"^tick (\d+)$")
 SYS_RE = re.compile(r"^sys (\S+) (lit|dark)$")
 
+DEFAULT_TAC_BIN = os.path.abspath(os.path.join(HERE, "..", "..", "..",
+                                               "build", "tools", "tacbox",
+                                               "ve_tac"))
+# TB.4: ve_tac's show block is FIXED at 9 lines (tick + slant + proj +
+# per side: side line + 2 gun lines).
+TAC_TICK_RE = re.compile(r"^tick (\d+)$")
+TAC_SLANT_RE = re.compile(r"^slant ([-\d.]+) closure ([-\d.]+)$")
+TAC_PROJ_RE = re.compile(r"^proj A (\d+) B (\d+)$")
+TAC_SIDE_RE = re.compile(
+    r"^([AB]) fsm=(\w+) lock=(lit|dark) weapons=(on|off) assist=(on|off) "
+    r"shield=([-\d.]+)/([-\d.]+) hull=([-\d.]+)/([-\d.]+) "
+    r"gunner=(manned|empty|ko)$")
+TAC_GUN_RE = re.compile(
+    r"^  gun (\w+) (manned|empty) shots=(\d+) heat=([-\d.]+)/([-\d.]+)"
+    r"( OVERHEAT)?$")
+
 
 class SimError(Exception):
     pass
 
 
 class Sim:
-    """One live ve_sim REPL child; run(cmd) -> (echo_lines, state_dict)."""
+    """One live REPL child (ve_sim or ve_tac, same protocol);
+    run(cmd) -> (echo_lines, state_dict). Subclasses override the
+    dashboard geometry (show_lines) and _parse."""
+
+    show_lines = SHOW_LINES
+    name = "ve_sim"
 
     def __init__(self, bin_path):
         self.bin_path = bin_path
@@ -66,7 +87,7 @@ class Sim:
         assert self.p.stdin and self.p.stdout  # PIPE contract above
         banner = self.p.stdout.readline()
         if not banner:
-            raise SimError("ve_sim died at startup: " + self.bin_path)
+            raise SimError(self.name + " died at startup: " + self.bin_path)
 
     def reset(self):
         with self.lock:
@@ -88,22 +109,22 @@ class Sim:
                 w.flush()
             except OSError:
                 self._spawn()
-                raise SimError("ve_sim child died mid-run; reset performed")
+                raise SimError(self.name + " child died mid-run; reset performed")
             lines = []
             while True:
                 raw = self.p.stdout.readline()
                 if not raw:
                     self._spawn()
-                    raise SimError("ve_sim child died mid-run; reset performed")
+                    raise SimError(self.name + " child died mid-run; reset performed")
                 line = raw.decode(errors="replace").rstrip("\r\n")
                 if line == SENTINEL_ECHO:
                     break
                 if line:  # the REPL adds one blank separator after blocks
                     lines.append(line)
-        if len(lines) < SHOW_LINES:
+        if len(lines) < self.show_lines:
             raise SimError("short dashboard: " + repr(lines))
-        block = lines[len(lines) - SHOW_LINES:]
-        echo = lines[:len(lines) - SHOW_LINES]
+        block = lines[len(lines) - self.show_lines:]
+        echo = lines[:len(lines) - self.show_lines]
         return echo, self._parse(block)
 
     @staticmethod
@@ -135,8 +156,54 @@ class Sim:
         return st
 
 
+class Tac(Sim):
+    """TB.4: the ve_tac child (same REPL protocol, 9-line dashboard)."""
+
+    show_lines = 9
+    name = "ve_tac"
+
+    @staticmethod
+    def _parse(block):
+        st = {"tick": None, "slant": None, "closure": None, "proj": {},
+              "A": None, "B": None}
+        for ln in block:
+            m = TAC_TICK_RE.match(ln)
+            if m:
+                st["tick"] = int(m.group(1)); continue
+            m = TAC_SLANT_RE.match(ln)
+            if m:
+                st["slant"] = float(m.group(1)); st["closure"] = float(m.group(2))
+                continue
+            m = TAC_PROJ_RE.match(ln)
+            if m:
+                st["proj"] = {"A": int(m.group(1)), "B": int(m.group(2))}
+                continue
+            m = TAC_SIDE_RE.match(ln)
+            if m:
+                st[m.group(1)] = {
+                    "id": m.group(1), "fsm": m.group(2),
+                    "lock": m.group(3) == "lit",
+                    "weapons": m.group(4) == "on", "assist": m.group(5) == "on",
+                    "shield": float(m.group(6)), "shield_cap": float(m.group(7)),
+                    "hull": float(m.group(8)), "hull_max": float(m.group(9)),
+                    "gunner": m.group(10), "guns": []}
+                continue
+            m = TAC_GUN_RE.match(ln)
+            if m and st["A"] is not None:
+                gun = {"name": m.group(1), "manned": m.group(2) == "manned",
+                       "shots": int(m.group(3)), "heat": float(m.group(4)),
+                       "heat_limit": float(m.group(5)),
+                       "overheat": m.group(6) is not None}
+                (st["B"] if st["B"] is not None else st["A"])["guns"].append(gun)
+        if (st["tick"] is None or st["A"] is None or st["B"] is None
+                or len(st["A"]["guns"]) != 2 or len(st["B"]["guns"]) != 2):
+            raise SimError("unparseable tac dashboard: " + repr(block))
+        return st
+
+
 class Handler(BaseHTTPRequestHandler):
     sim = None      # set on the class before serve_forever
+    tac = None      # TB.4: the ve_tac child (TACTICAL tab)
     index_html = b""
 
     def log_message(self, format, *args):  # quiet
@@ -159,11 +226,20 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, {"echo": [], "state": self.sim.run("")[1]})
             except SimError as e:
                 self._send(500, {"error": str(e)})
+        elif self.path == "/api/tac/state":
+            try:
+                self._send(200, {"echo": [], "state": self.tac.run("")[1]})
+            except SimError as e:
+                self._send(500, {"error": str(e)})
         else:
             self._send(404, {"error": "not found"})
 
     def do_POST(self):
-        if self.path != "/api/run":
+        if self.path == "/api/run":
+            sess = self.sim
+        elif self.path == "/api/tac/run":
+            sess = self.tac
+        else:
             self._send(404, {"error": "not found"})
             return
         n = int(self.headers.get("Content-Length", 0))
@@ -171,9 +247,9 @@ class Handler(BaseHTTPRequestHandler):
             req = json.loads(self.rfile.read(n).decode() or "{}")
             cmd = str(req.get("cmd", ""))
             if req.get("reset"):
-                echo, state = self.sim.reset()
+                echo, state = sess.reset()
             else:
-                echo, state = self.sim.run(cmd)
+                echo, state = sess.run(cmd)
             self._send(200, {"echo": echo, "state": state})
         except (json.JSONDecodeError, SimError) as e:
             self._send(500, {"error": str(e)})
@@ -184,6 +260,7 @@ def main():
     ap.add_argument("--port", type=int, default=8090)
     ap.add_argument("--host", default="0.0.0.0")
     ap.add_argument("--bin", default=DEFAULT_BIN)
+    ap.add_argument("--tac-bin", default=DEFAULT_TAC_BIN)
     args = ap.parse_args()
     if not os.path.isfile(INDEX):
         print("index.html missing next to this script", file=sys.stderr)
@@ -191,8 +268,9 @@ def main():
     Handler.index_html = open(INDEX, "rb").read()
     try:
         Handler.sim = Sim(args.bin)
+        Handler.tac = Tac(args.tac_bin)
     except (SimError, FileNotFoundError) as e:
-        print("cannot start ve_sim: %s" % e, file=sys.stderr)
+        print("cannot start ve_sim/ve_tac: %s" % e, file=sys.stderr)
         return 2
     srv = ThreadingHTTPServer((args.host, args.port), Handler)
     echo, st = Handler.sim.run("")
@@ -207,6 +285,7 @@ def main():
         pass
     finally:
         Handler.sim.p.kill()
+        Handler.tac.p.kill()
     return 0
 
 
