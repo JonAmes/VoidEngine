@@ -379,7 +379,10 @@ async function tcmd(cmd){cmd=(cmd||"").trim();
   if(tbusy){tpending=()=>tcmd(cmd);return;} tbusy=true;
   if(cmd&&!/^step\b/.test(cmd))tlog("> "+cmd,"cmd");   // SB.7 law: clock tells time
   try{const j=await tacPost({cmd});if(j.error)tlog(j.error,"err");
-    else{if(cmd)tlog(j.echo.join("\n"));renderTac(j.state);}}
+    else{if(cmd){  // SB.7 law: step chatter never logs - also under LIVE WATCH
+      const keep=/^step\b/.test(cmd)?j.echo.filter(l=>!/^stepped /.test(l)):j.echo;
+      if(keep.length)tlog(keep.join("\n"));}
+      renderTac(j.state);}}
   catch(e){tlog("bridge error: "+e,"err");}
   tbusy=false; if(tpending){const p=tpending;tpending=null;p();}}
 function tact(fn){if(tbusy)tpending=fn;else fn();}
