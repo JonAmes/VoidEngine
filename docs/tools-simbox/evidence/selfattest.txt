@@ -1,0 +1,46 @@
+# ve_sim SB.3 self-attest evidence (2026-12-17)
+
+## canned scripted run
+exit=0
+replay self-check OK: byte-identical transcript, hash 0e09eb02c5a8471c
+
+## inject (self-check MUST fire)
+exit=4
+replay self-check FAILED: transcript DIFFERS, hash 0e09eb02c5a8471c vs 0e09eb02c5a8471c
+
+## REPL ('show' then quit via stdin)
+exit=0
+ve_sim: systems sandbox ('show' for state, 'quit' to end)
+
+## bad script path
+exit=3
+
+## canned transcript (first dashboard)
+stepped 1 -> tick 41
+tick 41
+air bridge=100.00000 tags=-
+air midship=94.90625 tags=-
+air engine_bay=100.00000 tags=-
+air engineering=40.90625 tags=-
+power supply=9000.00000 draw=0.00000
+sys life_support dark
+sys engine_L lit
+sys engine_R lit
+sys rcs_wt lit
+sys sensor_scan lit
+
+## final dashboard + hash line
+repaired w_engL
+tick 42
+air bridge=100.00000 tags=-
+air midship=94.93750 tags=-
+air engine_bay=100.00000 tags=-
+air engineering=40.93750 tags=-
+power supply=170000.00000 draw=35000.00000
+sys life_support lit
+sys engine_L lit
+sys engine_R lit
+sys rcs_wt lit
+sys sensor_scan lit
+sys turret_dorsal lit
+0e09eb02c5a8471c

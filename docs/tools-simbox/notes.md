@@ -75,6 +75,19 @@ Findings worth keeping from building the sidecar. (Checklist: `checklist.md`.)
     '\n'. (Mutation C1: 9 assertions — the transcript layout is load-
     bearing for the byte pin.)
 
+## SB.3 host findings (2026-12-17)
+
+11. **State convergence makes the HASH check alone insufficient.** The
+    `--inject` probe (one extra tick on the replay rig) shifts every
+    timeline echo and dashboard air value — the TRANSCRIPT check fires —
+    yet the FINAL stats hash can still match, because the canned script's
+    end-state depends only on per-section vent/pump step COUNTS, which the
+    shift preserves (breach/door/patch verbs are absolute set-ops). The
+    replay self-check is therefore an OR over (transcript, final hash);
+    the evidence file shows exactly this case: "transcript DIFFERS,
+    hash 0e09... vs 0e09...". A hash-only determinism check would call
+    that run clean.
+
 ## Composition decisions made here (PLAN #19e "later composition")
 
 - Life-support attrs are keyed per SECTION (`atmo.pump.<section>`,
