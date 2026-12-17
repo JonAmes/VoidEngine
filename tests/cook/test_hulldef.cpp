@@ -202,7 +202,7 @@ TEST_CASE("cook_hull_def") {
     skip_attr(0); skip_facet(1); skip_art_mount();
     expect_comp("panel_main", "panel.dash", 3, "panel_main", 0);
     skip_attr(0);
-    CHECK(s.u32() == 3u);  // facets: use.panel plain...
+    CHECK(s.u32() == 6u);  // facets: use.panel plain (SB.9: 3->6) ...
     CHECK(s.str() == "use.panel"); CHECK(s.f64() == 1.2); CHECK(s.u8() == 0); CHECK(s.u8() == 0);
     {  // ...and repair.target naming real wire ids (#28a; existence gate =
        // 5.9b); 9.13 added the w_engR splice point...
@@ -212,6 +212,12 @@ TEST_CASE("cook_hull_def") {
     {  // ...so the engine_bay cut set is fully field-repairable here.
         CHECK(s.str() == "repair.target"); CHECK(s.f64() == 1.2); CHECK(s.u8() == 0);
         CHECK(s.u8() == 1u); CHECK(s.str() == "w_engR");
+    }
+    // SB.9: the dash also splices rcs/sensor/turret power runs (w_fire_ctrl
+    // stays un-named: signal branch, keeps the no_facet error path tested).
+    for (const char* w : {"w_rcs", "w_sensor", "w_turret"}) {
+        CHECK(s.str() == "repair.target"); CHECK(s.f64() == 1.2); CHECK(s.u8() == 0);
+        CHECK(s.u8() == 1u); CHECK(s.str() == w);
     }
     skip_art_mount();
     expect_comp("berth_1", "berth.crew", 3, "berth_1", 0);

@@ -171,6 +171,25 @@ action = "repair.target"   # 9.13: second splice point so the engine_bay
 range = "1.2 m"            # cut set {w_engL, w_engR} is fully field-
 target = "w_engR"          # repairable from spares
 
+# SB.9 (2026-12-17): every POWER splice on this hull is field-repairable
+# at the dash. w_fire_ctrl deliberately has NO repair.target row: it is the
+# seat->turret control SIGNAL branch, kept as the no_facet witness in
+# tests/core/test_wire_sever_cascade.cpp and the rig test.
+[[component.facet]]
+action = "repair.target"
+range = "1.2 m"
+target = "w_rcs"
+
+[[component.facet]]
+action = "repair.target"
+range = "1.2 m"
+target = "w_sensor"
+
+[[component.facet]]
+action = "repair.target"
+range = "1.2 m"
+target = "w_turret"
+
 [[component]]
 id = "berth_1"
 type = "berth.crew"

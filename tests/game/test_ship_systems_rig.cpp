@@ -220,9 +220,15 @@ TEST_CASE("ship_rig_shed_and_dark") {
         if (rig->tick_no() == 13) {
             REQUIRE(rig->add_spare("spare_w1", "wire.spool").has_value());
             REQUIRE(rig->add_spare("spare_w2", "wire.spool").has_value());
-            // No facet names w_turret -> refused, spares untouched.
-            CHECK(rig->repair_wire("w_turret", "spare_w1").error() ==
+            // No facet names w_fire_ctrl (the signal branch) -> refused,
+            // spares untouched. SB.9 moved w_turret to the repairable set;
+            // w_sensor now HAS a panel_main facet but is not severed, so
+            // its repair is refused as unknown_wire instead: both error
+            // paths stay witnessed on the shipped hull.
+            CHECK(rig->repair_wire("w_fire_ctrl", "spare_w1").error() ==
                   wire_repair_error::no_facet);
+            CHECK(rig->repair_wire("w_sensor", "spare_w1").error() ==
+                  wire_repair_error::unknown_wire);
             const std::vector<std::string> still_two = {"engine_L", "engine_R"};
             CHECK(rig->dark_set() == still_two);
             // w_engR: only berth_1 (row pushed last) and panel_main name it;

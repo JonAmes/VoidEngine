@@ -126,13 +126,19 @@ TEST_CASE("wire_section_facet_data") {
         if (cf.instance_id == "panel_main")
             panel = &cf;
     REQUIRE(panel != nullptr);
-    REQUIRE(panel->facets.size() == 3);
+    REQUIRE(panel->facets.size() == 6);  // SB.9: all four power splices named
     CHECK(panel->facets[0].action == "use.panel");
     CHECK(panel->facets[0].target == "");
     CHECK(panel->facets[1].action == "repair.target");
     CHECK(panel->facets[1].target == "w_engL");
     CHECK(panel->facets[2].action == "repair.target");
     CHECK(panel->facets[2].target == "w_engR");
+    CHECK(panel->facets[3].action == "repair.target");
+    CHECK(panel->facets[3].target == "w_rcs");
+    CHECK(panel->facets[4].action == "repair.target");
+    CHECK(panel->facets[4].target == "w_sensor");
+    CHECK(panel->facets[5].action == "repair.target");
+    CHECK(panel->facets[5].target == "w_turret");
     CHECK(panel->facets[1].range_m == doctest::Approx(1.2));  // "1.2 m" cooked
     CHECK(panel->facets[1].manual == false);                  // authored manual
 }
