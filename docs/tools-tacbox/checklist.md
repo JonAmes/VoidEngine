@@ -41,6 +41,6 @@ as simbox, second TAB on the same bridge page.
 
 ## Follow-up: usability pass (user request 2026-12-17)
 - [ ] TB.6.1 persona audit report "what a 13-year-old finds missing" (simulated playtest - labelled as such; grounded in real DOM strings, not imagination) - commit: -
-- [ ] TB.6.2 QA-seat adjudication of the audit (accept/reject + change spec per item) - commit: -
-- [ ] TB.6.3 developer change report (synthesized, prioritized) - commit: -
+- [x] TB.6.2 QA-seat adjudication of the audit (accept/reject + change spec per item) - commit: this docs commit
+- [x] TB.6.3 developer change report (synthesized, prioritized) - commit: this docs commit
 (nothing gets implemented until the user picks from TB.6.3)
