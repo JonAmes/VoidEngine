@@ -126,6 +126,11 @@ TEST_CASE("ship_tac_rig_gates") {
         auto s = sample_tac_setup();
         s.a.shield_capacity = s.b.shield_capacity = 999.0;
         s.a.hull_health = s.b.hull_health = 999.0;
+        s.a.seat_hit_input = s.b.seat_hit_input = 0.0;  // no KO rolls: the
+                                                        // gate under test
+                                                        // must not be
+                                                        // shadowed by crew
+                                                        // drops
         return s;
     };
     // Demanned turret is silent; the fixed mount still fires (9.19).
@@ -141,7 +146,7 @@ TEST_CASE("ship_tac_rig_gates") {
         CHECK(gun_shots(v, false, "turret") == 0);
         CHECK(gun_shots(v, false, "fixed") > 0);
         // man mid-duel -> the turret joins (shots start after ROF gate).
-        REQUIRE(rig->man_gunner(true));
+        REQUIRE(rig->man_gunner(true) == ship_tactics_rig::man_out::ok);
         for (std::uint64_t i = 0; i < 120; ++i) rig->tick();
         CHECK(gun_shots(rig->snap(), true, "turret") > 0);
         CHECK(gun_shots(rig->snap(), false, "turret") == 0);

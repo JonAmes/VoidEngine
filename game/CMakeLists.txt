@@ -14,6 +14,7 @@ add_library(ve_game STATIC src/version.cpp src/scrubber_panel.cpp src/units.cpp 
     src/separation.cpp
     src/ship_systems_rig.cpp
     src/simbox_console.cpp
-    src/ship_tactics_rig.cpp)
+    src/ship_tactics_rig.cpp
+    src/tacbox_console.cpp)
 target_include_directories(ve_game PUBLIC include)
 target_link_libraries(ve_game PUBLIC ve_core ve_gfx ve_platform)

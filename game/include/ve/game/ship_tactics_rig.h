@@ -94,8 +94,12 @@ public:
     // ---- human gates (take effect at the next tick) ----
     void set_fire(bool side_a, bool on) { side(side_a).fire_order = on; }
     void set_assist(bool side_a, bool on);
-    bool man_gunner(bool side_a);    // sit the authored gunner (false = seat busy)
-    void deman_gunner(bool side_a);  // stand them
+    // man/unman the gunner seat. man refuses while the authored gunner is
+    // KO'd: recovery is MEDBAY law (Phase 11) - faking it here would put
+    // an affordance the shipped law refuses onto the sheet (SB.8 lesson).
+    enum class man_out : std::uint8_t { ok, already_manned, ko_locked };
+    man_out man_gunner(bool side_a);
+    void deman_gunner(bool side_a);  // stand them (no-op if absent)
 
     // ---- read view for console/GUI (rendering data, not new state) ----
     struct gun_view {

@@ -190,14 +190,13 @@ void ship_tactics_rig::set_assist(bool side_a, bool on) {
     s.assist = on;
 }
 
-bool ship_tactics_rig::man_gunner(bool side_a) {
+ship_tactics_rig::man_out ship_tactics_rig::man_gunner(bool side_a) {
     auto& s = side(side_a);
-    if (gunner_present(s)) return false;
+    if (gunner_present(s)) return man_out::already_manned;
+    if (s.gunner_ko) return man_out::ko_locked;  // medbay law is Phase 11
     if (!s.link->sit(s.gunner_id, "seat_gunner", *s.ostack).has_value())
-        return false;
-    s.gunner_ko = false;  // a fresh sitter is not the KO'd one (medbay is
-                          // Phase 11; the KO'd occupant stands off-table)
-    return true;
+        return man_out::already_manned;  // spine refused: composition detail
+    return man_out::ok;
 }
 
 void ship_tactics_rig::deman_gunner(bool side_a) {
@@ -260,17 +259,19 @@ void ship_tactics_rig::tick() {
             if (res.life == projectile_life::struck) {
                 const auto e = sink_apply_hit(*foe.sink, foe.wiring.get(), "hull",
                                               foe_cfg.hit_damage_J);
+                // KO witness for the view only: station_hit drops the seat
+                // on a KO roll (9.19). Presence is sampled BEFORE the roll:
+                // a hit that hits an already-empty seat is NOT a KO.
+                const bool was_manned = gunner_present(foe);
                 if (e.has_value())
                     (void)foe.link->station_hit(
                         "seat_gunner", m_setup.world_seed, t, foe_cfg.seat_hit_input,
                         foe_cfg.ko_band, 10.0, ko_fx(), inj_fx(),
                         station_key_base + static_cast<std::uint64_t>(t),
                         *foe.ostack);
-                // KO witness for the view only: station_hit drops the seat
-                // on a KO roll (9.19), so a vanishing occupant while the
-                // gunner was on station is the spine's KO, mirrored here.
-                if (foe.gunner_ko == false && !gunner_present(foe) && e.has_value())
-                    foe.gunner_ko = true;  // re-manned clears it (man_gunner)
+                if (!foe.gunner_ko && was_manned && e.has_value() &&
+                    !gunner_present(foe))
+                    foe.gunner_ko = true;
                 dead.push_back(i);
             } else if (res.life != projectile_life::alive) {
                 dead.push_back(i);
