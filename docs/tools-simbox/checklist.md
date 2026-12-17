@@ -1,5 +1,5 @@
 # Sidecar: tools-simbox — ship-systems sandbox driver
-Status: DONE (2026-12-17) — SB.1 27e5204, SB.2 0a563ea, SB.3 16c9a3d, SB.4 this commit — REOPENED same day for SB.5 (web GUI, user request) per living-doc rule
+Status: DONE (2026-12-17) — SB.1 27e5204, SB.2 0a563ea, SB.3 16c9a3d, SB.4 687d801; reopened same day by user request -> SB.5 web GUI DONE (314a90a boxes, f9102cc bridge, 76fad0d dashboard+evidence, 0dc1821 docs)
 
 Sidecar spine (tooling-editorkit precedent, #54): NOT a PLAN phase — it composes
 shipped machinery (#19 reservoirs/breach, #19e power pool, #26 wiring reach,
