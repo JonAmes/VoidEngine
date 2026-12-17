@@ -44,15 +44,15 @@ is a thin stdio host over it (ve_edit host shape, no UI).
 ## SB.8 — repair-facet visibility  **DONE 2026-12-17** (inserted 2026-12-17, user hit: "refused: repair w_turret (no facet names the wire)")
 - [x] SB.8.1 GUI only, no law/def/test change (panel_main names ONLY w_engL/w_engR in the cooked hull): (a) annotate the power sheet with 'REPAIR PANEL: w_engL w_engR ONLY'; (b) cut wires outside that set get a '(no facet)' note; (c) clicking their open breaker logs the reason client-side instead of round-tripping a doomed repair (ground-truth refusal echoes for every OTHER case unchanged). — test: browser probe (cut w_turret -> '(no facet)' label + explanatory log, no send; w_engL cut->repair loop still round-trips and closes; refusal hygiene: spare count unchanged) — commit: see docs tick below
 
-## SB.9 — sample hull: full power-wire splice coverage (inserted 2026-12-17, user pasted the w_turret no-facet refusal)
+## SB.9 — sample hull: full power-wire splice coverage  **DONE 2026-12-17** (inserted 2026-12-17, user pasted the w_turret no-facet refusal)
 - [ ] SB.9.1 boxes — this commit
-- [ ] SB.9.2 authored def: panel_main gains repair.target rows w_rcs/w_sensor/w_turret (power splices all field-repairable). w_fire_ctrl DELIBERATELY stays un-named (control-signal splice; keeps the no_facet error path witnessed). Cook byte-pin in tests/cook/test_hulldef.cpp re-pinned (panel_main facets 3->6). SB.1 M3 no_facet CHECK retargeted w_turret->w_fire_ctrl + new unknown_wire CHECK (repair an uncut wire). GUI NOFACET list -> [w_fire_ctrl], note reworded. — test: ship_rig/simbox subsets green + full ci_local (facet count could touch editor-panel pins) — commit: —
-- [ ] (i) GUI: cutting w_turret and repairing with a spool closes the loop ← SB.9.2
+- [ ] SB.9.2 authored def: panel_main gains repair.target rows w_rcs/w_sensor/w_turret (power splices all field-repairable). w_fire_ctrl DELIBERATELY stays un-named (control-signal splice; keeps the no_facet error path witnessed). Cook byte-pin in tests/cook/test_hulldef.cpp re-pinned (panel_main facets 3->6). SB.1 M3 no_facet CHECK retargeted w_turret->w_fire_ctrl + new unknown_wire CHECK (repair an uncut wire). GUI NOFACET list -> [w_fire_ctrl], note reworded. — test: subsets green; ci_local GREEN (after golden regen, see SB.9.2a) — commit: 2bdcb76
+- [x] (i) GUI: cutting w_turret and repairing with a spool closes the loop ← SB.9.2
 
-## SB.10 — reactor slider + on/off (inserted 2026-12-17, user: "slider for the Reactor as well as an on/off button, remove the reactor buttons")
-- [ ] SB.10.1 GUI only: replace the three reactor delta buttons with a 0..170000 W setpoint slider (emits console 'reactor <inc>' computed from tracked cumulative rdelta; send on release, label live) + one REACTOR ON/OFF toggle (OFF->setpoint 0, ON->setpoint 170000 = full authored supply). Console/protocol untouched. — test: browser probe — slider to 60000 -> supply 60000 (brown-out shed visible); OFF -> supply 0 all dark; ON -> 170000 all lit; free-line 'reactor -5000' still tracked by slider — commit: —
+## SB.10 — reactor slider + on/off  **DONE 2026-12-17** (inserted 2026-12-17, user: "slider for the Reactor as well as an on/off button, remove the reactor buttons")
+- [x] SB.10.1 GUI only: replace the three reactor delta buttons with a 0..170000 W setpoint slider (emits console 'reactor <inc>' computed from tracked cumulative rdelta; send on release, label live) + one REACTOR ON/OFF toggle (OFF->setpoint 0, ON->setpoint 170000 = full authored supply). Console/protocol untouched. — test: browser probe: slider->60k supply exactly 60000; OFF->0 (button flips to ON); ON->170000; slider->120k after ON BITES (needs SB.11); free-line -5000 -> 115000 with slider synced — commit: see docs tick below
 
-## SB.11 — console reactor re-arm bug (inserted 2026-12-17, found by SB.10 slider drive)
+## SB.11 — console reactor re-arm bug  **DONE 2026-12-17** (inserted 2026-12-17, found by SB.10 slider drive)
 Symptom: OFF -> ON -> any new delta left supply unchanged (echo claimed a
 delta the stack never carried). Root cause, two layers, both in the console's
 reactor branch (game side; core law untouched):
@@ -63,13 +63,12 @@ reactor branch (game side; core law untouched):
       (modifiers.cpp:78-79) - so even without (a), the 2nd+ non-restore
       adjustment was silently dropped. Pre-existing (any two consecutive
       non-restore 'reactor' commands), surfaced by the setpoint slider.
-- [ ] SB.11.1 fix: reactor branch swaps its modifier atomically (remove
+- [x] SB.11.1 fix: reactor branch swaps its modifier atomically (remove
       source if present, re-add, add_modifier; refuse-with-reason if the
       stack still rejects). New TEST_CASE simbox_reactor_recycle pins
       -170000 -> +170000 (drop) -> -5000 -> +2000 -> +3000 echo sequence +
       show witnesses. Pinned SB.2 transcript UNCHANGED (single-delta path
-      identical). — test: mutation probe (fix disabled -> 3 fails; restored
-      -> green) + full ci_local — commit: —
+      identical). — test: mutation probe (fix disabled -> 3 fails; restored -> green) + full ci_local GREEN (ci_sb10) — commit: 9e028a7
 
 ## Known simplifications (record 2026-12-17)
 - Air-graph edges (which sections touch, which door seals the seam) are an
