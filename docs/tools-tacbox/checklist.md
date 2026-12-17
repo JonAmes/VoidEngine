@@ -55,6 +55,7 @@ Gate read-back (2026-12-17, /tmp/doctest_tb74.txt): 266 cases / 13,379,737 asser
 
 ## Follow-up: usability Tranches 2+3 (user: "get all the issues addressed", 2026-12-17)
 QA-seat close-out (2026-12-17): per-diff review of `14d68eb..HEAD` -> 7/7 PASS, OVERALL ACCEPT, zero CONCERNs; all 7 cited quotes grep-verified verbatim. Raw + adjudication: reports/qa-adjudication-tb89.md. Usability program QA-closed end to end.
+Two-seat rule (user 2026-12-17: every QA pass includes the 13-year-old playtester seat): persona RE-AUDIT of the fixed tool -> 8/10 FIXED accepted, #9 STILL-BAD adjudicated evidence-gap (600px CSS witness already proves it), #10 FIXED-with-wrong-reason corrected (sound is WebAudio, not the log); NEW accepted annoyance: console placeholder now teaches by EXAMPLE + self-label tooltips curated - commit 8ae928f, DOM re-witnessed live. Raw + adjudication: reports/playtest-recheck-13yo-tb89.md.
 - [x] TB.8.1 LABELS (F4): seat-gunner verbs relabeled in the GUI (console verbs unchanged) + plain-word legend. — test: DOM probe: YOUR/ENEMY GUN CREW, SEAT/VACATE GUNNER x2, legend present — commit: db27770
 - [x] TB.8.2 IMPACT FLASH (F6): hull/shield bars flash + impact star on hit, driven by the state-diff engine. — test: star in scope at t165 (first pinned impact); flash class witnessed — commit: 77730dc
 - [x] TB.8.3 TOOLTIPS + START CARD (F1): title attrs on every control + dismissible start-here card (sessionStorage). — test: [title] count 38; #startcard fresh-present, gone after GOT IT, stays gone after reload — commit: 7ff0d6f + f4fa782
