@@ -75,12 +75,14 @@
   <button class="danger" onclick="secOp('breach')">BREACH</button>
   <button class="go" onclick="secOp('patch')">PATCH</button>
   <b>REACTOR</b>
-  <button class="danger" onclick="send('reactor -10000')">−10kW</button>
-  <button class="danger" onclick="send('reactor -50000')">−50kW</button>
-  <button class="danger" onclick="send('reactor -161000')">−161kW</button>
-  <input type="number" id="rdelta" placeholder="ΔW" step="1000" style="width:90px">
+  <input type="range" id="rs" min="0" max="170000" step="1000" value="170000"
+         style="width:170px"
+         oninput="document.getElementById('rtag').textContent=Math.round(this.value)+' W'"
+         onchange="setReactor(+this.value)">
+  <span id="rtag">170000 W</span>
+  <button id="rpw" class="danger" onclick="reactorPower()">REACTOR OFF</button>
+  <input type="number" id="rdelta" placeholder="&#916;W exact" step="1000" style="width:90px">
   <button onclick="applyReactor()">APPLY</button>
-  <button class="go" onclick="restoreReactor()">RESTORE</button>
   <b>SPARES</b>
   <button onclick="addSpare()">+SPOOL</button>
   <span id="spares">—</span>
@@ -109,12 +111,12 @@ const FEED=[{sys:"engine_L",wire:"w_engL"},{sys:"engine_R",wire:"w_engR"},
   {sys:"rcs_wt",wire:"w_rcs"},{sys:"sensor_scan",wire:"w_sensor"},
   {sys:"turret_dorsal",wire:"w_turret"}];
 const WIRES=FEED.map(f=>f.wire).concat(["w_fire_ctrl"]);
-// Repair law of THIS hull: panel_main carries repair.target facets naming
-// ONLY w_engL and w_engR (assets/defs/test_ship.def.toml:165-170). Every
-// other splice is cut-to-isolate only - no facet anywhere names it, so the
-// console correctly refuses its repair (nothing consumed). Mirrored here
-// to make that visible on the sheet, never to change the law.
-const NOFACET=["w_rcs","w_sensor","w_turret","w_fire_ctrl"];
+// Repair law of THIS hull (SB.9 re-author): panel_main carries
+// repair.target facets for every POWER splice (w_engL/w_engR/w_rcs/
+// w_sensor/w_turret). Only w_fire_ctrl -- the seat->turret control SIGNAL
+// branch -- is un-named: signal splices are not field-repairable at the
+// dash, and it keeps the console's no_facet refusal path witnessed.
+const NOFACET=["w_fire_ctrl"];
 let S={wires:{},doors:{},spares:[],rdelta:0,spareN:0,breached:{}};
 WIRES.forEach(w=>S.wires[w]=true);
 DOORS.forEach(d=>S.doors[d.id]="closed");
@@ -143,6 +145,14 @@ function bubble(x,y,tag,val,valCol){return '<circle cx="'+x+'" cy="'+y+'" r="15"
   T(x,y-3,tag,C.dim,8)+'<text x="'+x+'" y="'+(y+7)+'" fill="'+(valCol||C.line)+'" font-size="9" text-anchor="middle">'+val+'</text>';}
 
 function render(st){
+  // slider/label mirror actual supply so free-line 'reactor -5000' edits
+  // and refusals self-correct the control position after every response.
+  {const sup=Math.max(0,Math.min(SUPPLY_MAX,st.power["supply"]));
+   document.getElementById("rs").value=sup;
+   document.getElementById("rtag").textContent=Math.round(sup)+" W";
+   const b=document.getElementById("rpw");
+   b.textContent=sup>0?"REACTOR OFF":"REACTOR ON";
+   b.className=sup>0?"danger":"go";}
   const HX=80,HY=170,HH=150,TOTAL=7,U=(1000-HX)/TOTAL;
   let x=HX;const boxes={};
   for(const s of SEC){boxes[s.id]={x:x,w:s.u*U};x+=s.u*U;}
@@ -230,7 +240,7 @@ function render(st){
   g+='<rect x="1000" y="492" width="12" height="12" fill="'+(fk?C.wire:"none")+'" stroke="'+(fk?C.wire:C.bad)+'" stroke-width="1.2"/>';
   g+='</g>';
   g+=T(1016,486,"w_fire_ctrl SIGNAL",fk?C.dim:C.bad,8);
-  g+=T(640,624,"REPAIR PANEL panel_main: splices w_engL + w_engR ONLY (cut others = isolate)",C.dim,9);
+  g+=T(640,624,"REPAIR PANEL panel_main: splices all POWER runs; w_fire_ctrl signal NOT field-repairable",C.dim,9);
 
   // legend + title block
   g+='<rect x="80" y="640" width="430" height="120" fill="none" stroke="'+C.line+'" stroke-width="1"/>';
@@ -246,33 +256,48 @@ function render(st){
   g+=T(810,692,"SHEET VE-SB-001  GA + POWER",C.dim,9,"start");
   g+=T(810,730,"SHIP CLOCK",C.dim,8,"start");
   g+=T(810,748,"t"+st.tick,C.wire,15,"start");
-  g+=T(990,692,"REV 005  2026-12-17",C.dim,9,"start");
+  g+=T(990,692,"REV 009  2026-12-17",C.dim,9,"start");
   g+=T(990,730,"SCALE",C.dim,8,"start");
   g+=T(990,748,"NTS",C.line,11,"start");
   document.getElementById("drawing").outerHTML='<g id="drawing">'+g+'</g>';
   document.getElementById("spares").textContent=S.spares.length?S.spares.join(", "):"—";
 }
 
-function door(id){send("door "+id+" "+(S.doors[id]==="open"?"close":"open"));}
-function breaker(w){if(S.wires[w]){send("cut "+w);return;}
-  if(NOFACET.indexOf(w)>=0){logLine(w+": panel_main names only w_engL/w_engR - this splice cannot be repaired on this hull","err");return;}
-  repair(w);}
+function door(id){act(()=>send("door "+id+" "+(S.doors[id]==="open"?"close":"open")));}
+function breaker(w){act(()=>{
+  if(S.wires[w]){send("cut "+w);return;}
+  if(NOFACET.indexOf(w)>=0){logLine(w+": control-signal splice - no facet names it, not field-repairable at the dash","err");return;}
+  repair(w);});}
 function repair(w){if(!S.spares.length){logLine("no spare in cargo - +SPOOL first","err");return;}
   send("repair "+w+" "+S.spares[0]);}
 function addSpare(){S.spareN++;send("spare sp"+S.spareN+" wire.spool");}
 function secOp(v){send(v+" "+document.getElementById("secSel").value);}
 function applyReactor(){const v=parseFloat(document.getElementById("rdelta").value);if(!isNaN(v))send("reactor "+v);}
-function restoreReactor(){if(S.rdelta!==0)send("reactor "+(-S.rdelta));}
+// SB.10: setpoint control. Authored full supply of the sample hull =
+// reactor_1 120000 + battery_1 50000 = 170000 W; the console's reactor
+// verb is CUMULATIVE (echo carries the running delta), so a setpoint T
+// becomes one increment inc = (T-170000) - rdelta.
+const SUPPLY_MAX=170000;
+function setReactor(t){const inc=Math.round(t-(SUPPLY_MAX+S.rdelta));if(inc!==0)send("reactor "+inc);}
+function reactorPower(){setReactor(SUPPLY_MAX+S.rdelta>0?0:SUPPLY_MAX);}
 async function post(b){const r=await fetch("/api/run",{method:"POST",
   headers:{"Content-Type":"application/json"},body:JSON.stringify(b)});return await r.json();}
-async function send(cmd){cmd=(cmd||"").trim();if(!cmd||busy)return;busy=true;
+// One-slot queue of INTENTS (closures), not command strings: a click that
+// lands mid-round-trip replays AFTER derive() has updated tracked state, so
+// it re-decides cut/repair/note from fresh truth instead of firing a stale
+// doomed verb (the refused: cut 'w_fire_ctrl' double-click, SB.9 drive).
+let pending=null;
+function act(fn){if(busy)pending=fn;else fn();}
+async function send(cmd){cmd=(cmd||"").trim();if(!cmd)return;
+  if(busy){pending=()=>send(cmd);return;} busy=true;
   // step chatter is silent in the log: the title-block clock is the time
   // witness (SB.7, user call); step refusals still surface as errors.
   if(!/^step\b/.test(cmd))logLine("> "+cmd,"cmd");
   try{const j=await post({cmd});if(j.error)logLine(j.error,"err");
     else{derive(j.echo);render(j.state);}}
   catch(e){logLine("bridge error: "+e,"err");}
-  busy=false;}
+  busy=false;
+    if(pending){const p=pending;pending=null;p();}}
 async function reset(){if(watchTimer)stopWatch();busy=true;
   WIRES.forEach(w=>S.wires[w]=true);DOORS.forEach(d=>S.doors[d.id]="closed");
   S.spares=[];S.rdelta=0;S.spareN=0;S.breached={};logLine("> RESET");
