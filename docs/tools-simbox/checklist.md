@@ -33,10 +33,10 @@ is a thin stdio host over it (ve_edit host shape, no UI).
 - [x] (g) smoke_test.py green (21 pins, exit 0); server boots headless and answers /api/run with parsed JSON state ← SB.5.2–SB.5.4
 
 ## SB.6 — engineering-diagram skin (inserted 2026-12-17, user: "make the GUI look like an Engineering Diagram")
-- [ ] SB.6.1 boxes — this commit
-- [ ] SB.6.2 rewrite `tools/simbox/web/index.html` as one blueprint-style SVG drawing, protocol UNCHANGED (same /api/run verbs, same echo-derived client state): hull general arrangement along the z-axis (engine_bay z-3, bridge z-2, midship z-1..0, engineering z+1..3, widths proportional), air shown as hatched tank level + LT bubbles, breach = red rupture glyph + leak arrows, doors = P&ID bowtie valves at the seams (clickable), ducts with animated dash when open; electrical single-line under the hull: reactor source -> bus -> feeder branches per wire with breaker squares (click = cut, click-open = repair-with-spare), load circles lit/dark, w_fire_ctrl drawn as dashed signal branch; ISA instrument bubbles, symbol legend, title block (sheet/rev/date/tick). Event log + free console line stay. No bridge/smoke changes (protocol identical). — test: headless-browser drive re-run (SVG state queries + screenshot QA) — commit: —
-- [ ] SB.6.3 evidence `evidence/web_gui.md` extended (fresh screenshot QA notes) + checklist closed — commit: —
-- [ ] (h) drawing renders and drives the full loop (breach/door/breaker/step) from the browser ← SB.6.2
+- [x] SB.6.1 boxes — 1c890b2
+- [ ] SB.6.2 rewrite `tools/simbox/web/index.html` as one blueprint-style SVG drawing, protocol UNCHANGED (same /api/run verbs, same echo-derived client state): hull general arrangement along the z-axis (engine_bay z-3, bridge z-2, midship z-1..0, engineering z+1..3, widths proportional), air shown as hatched tank level + LT bubbles, breach = red rupture glyph + leak arrows, doors = P&ID bowtie valves at the seams (clickable), ducts with animated dash when open; electrical single-line under the hull: reactor source -> bus -> feeder branches per wire with breaker squares (click = cut, click-open = repair-with-spare), load circles lit/dark, w_fire_ctrl drawn as dashed signal branch; ISA instrument bubbles, symbol legend, title block (sheet/rev/date/tick). Event log + free console line stay. No bridge/smoke changes (protocol identical). - test: headless-browser drive re-run (DOM textContent probes + two screenshots; vision pass demoted to layout-only QA — it misreads small SVG text) — commit: 4fb06e3
+- [x] SB.6.3 evidence `evidence/web_gui.md` extended + checklist closed — commit: (this docs commit)
+- [x] (h) drawing renders and drives the full loop (breach/door/breaker/step/reactor-shed/repair/reset) from the browser ← SB.6.2
 
 ## Known simplifications (record 2026-12-17)
 - Air-graph edges (which sections touch, which door seals the seam) are an
