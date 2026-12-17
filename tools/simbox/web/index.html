@@ -456,7 +456,6 @@ async function rewind(kind){
   for(const c of hist){
     if(c==="reset"){ (kind==="tac"?treset:reset)(); await idle(kind); }
     else { (kind==="tac"?tcmd:send)(c); await idle(kind); }
-    if(kind==="tac"&&TS&&(TS.A.hull<=0||TS.B.hull<=0))break;
   }
   replaying=false;
   const j=await (kind==="tac"?tacPost({cmd:"hash"}):post({cmd:"hash"}));
