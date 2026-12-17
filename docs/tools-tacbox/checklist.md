@@ -1,0 +1,40 @@
+# Sidecar: tactical sandbox (tacbox) — test the Phase 9 combat loops live
+Status: IN PROGRESS (2026-12-17)
+
+Cheap-end probe of the TACTICAL gameplay loops (user request 2026-12-17:
+"mockup for Tactical as well"). The sim law already ships and is pinned
+(Phase 9 DONE: gun cycle 9.10, damage sink 9.11, breach field 9.12, hull
+integrity #56, targeting 9.17, crewed stations 9.19, FSM pilots 9.21,
+duel capstone 9.24). What is missing, exactly as before SB.1 on the
+systems side, is a DRIVER. Same rules as tools-simbox: game/ composes,
+tools/ hosts, core/gfx untouched, no new deps, headless, one commit per
+box, QA seat review per task.
+
+Control model (user answer, 2026-12-17): WATCH-AND-POKE — both pilots run
+the FSM; the human toggles targeting assists, mans/demants seats, and
+orders fire. One hostile (mirrors the 9.24 duel). Seat = SAME web seat
+as simbox, second TAB on the same bridge page.
+
+## Tasks — execute top to bottom, one commit each
+- [x] TB.0 boxes — this commit (docs-only)
+- [ ] TB.1 rig `game/ship_tactics_rig.{h,cpp}`: lift the 9.24 duel scenario (test_duel_replay.cpp) into a composed rig — own hull + hostile hull (same cooked sample hull, two instances + crew seed), scripted tracks, guns mounted per authored sockets, shield pool + integrity + contact plumbing over the shipped spine; per-tick `tac_state` snapshot (range, closure, per-ship integrity/shield/FSM/seats, per-gun heat/rof/lock, projectiles, shot/hit counts). — test: `ship_tac_rig_duel` (hand-computed anchors from the 9.24 pins: empty-seat turret silent, KO silences B turret, FSM withdraw band) — commit: —
+- [ ] TB.2 console `game/tacbox_console.{h,cpp}`: verbs man|unman <ship> <seat>, assist <A|B> on|off, fire <A|B> <gun>|hold, track <script> <n>, step <n>, show, hash, quit. Determinism law identical to SB.2 (transcript byte-pinned; %.5f where fractions exist). — test: `tacbox_script_duel` whole-transcript pin + hash equality — commit: —
+- [ ] TB.3 host `tools/tacbox` (ve_tac): REPL + --script + --canned + replay self-check (two rigs, identical transcript+hash, exit 0; --inject desync -> exit 4; exit 2/3 init/usage) — same contract as ve_sim. — test: exit-code ladder + selfcheck file — commit: —
+- [ ] TB.4 web seat, tab 2: bridge grows to two children (systems + tactics) behind routes; page gains TABS (ENGINEERING | TACTICAL); tactical sheet = polar contact scope (own ship center, contact at bearing/range + uncertainty ring, projectile ticks, ghost note), per-side bars (integrity, shield), gun heat gauges + lock lamps, seat manning/KO lamps, FSM state readout, assist toggles + man/unman + fire/hold buttons + free console line. — test: smoke pins (duel progresses, KO silences turret counts, assist toggle changes lock lamps) + headless-browser drive — commit: —
+- [ ] TB.5 evidence + README row + QA seat per task + checklist closed + push — commit: —
+
+## Done-when (mirrors simbox discipline)
+- [ ] (a) scripted duel replays byte-identical transcript + hash on two rigs ← TB.2/TB.3
+- [ ] (b) human pokes change the duel within the pinned law (demanned turret silent; assist off -> lock lamp dark -> hits stop) witnessed in tests ← TB.1/TB.2
+- [ ] (c) ci_local green with all tacbox tests inside ← TB.1+
+- [ ] (d) live seat tab drives a duel end-to-end in the browser ← TB.4
+- [ ] (e) QA seat PASS (false alarms adjudicated with evidence) per code task
+
+## Known simplifications (record up front)
+- Ship tracks are SCRIPTED (as in 9.24: kinematics are not the subject;
+  every SIM decision — FSM, lock, spread, hits, KO, withdraw — is spine
+  output). No flight controls in the mockup.
+- Contacts are driven from the same fixture sensor numbers the 9.20 tests
+  pin; the scope renders contact records, never hidden truth (ghosts and
+  uncertainty rings are honest by construction).
+- One hostile; two-ship geometry only. No asteroids, no third parties.
