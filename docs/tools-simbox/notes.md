@@ -110,3 +110,20 @@ Findings worth keeping from building the sidecar. (Checklist: `checklist.md`.)
   nets) — PLAN #26b/#62d decided graph-facts + reservoir primitives.
 - No player verbs (rung C) and no NPC crew (rung D / Phase 11): the rig
   is verb-channel-neutral.
+
+## Findings 12-15 (SB.9-SB.11, 2026-12-17)
+12. The def golden is load-bearing: any cooked-def edit must regen via
+    VE_GOLDEN_UPDATE=1 AND re-pin the stream CHECKs (count + payload bytes)
+    - the stream pin proves layout, the payload pin catches drift.
+13. ModifierStack::remove_source UNREGISTERS the source ("drops its
+    modifiers with it", modifiers.h:90). add_modifier on an unregistered
+    source returns source_unknown - if the caller ignores the result it is
+    a silent no-op. Console reactor full-restore hit exactly this.
+14. stack_policy::exclusive REJECTS identity collisions (modifiers.cpp:78)
+    rather than replacing - a "set the value again" verb must swap
+    (remove source / re-add), never re-add. Pre-fix the console's 2nd+
+    non-restore 'reactor' delta was silently dropped; the web slider
+    surfaced it because setpoints emit repeated increments.
+15. GUI lesson: queue user INTENTS as closures re-evaluated after the
+    round-trip, never raw command strings - a replayed string acts on
+    stale world state (produced the refused: cut 'w_fire_ctrl' double).
